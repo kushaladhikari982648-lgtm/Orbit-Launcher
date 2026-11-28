@@ -470,8 +470,10 @@ public class MinecraftGLSurface extends View implements GrabListener {
     /** The game directory whose options.txt MCOptions is editing, for the FPS limit record. */
     private java.io.File getGameDirForOptions() {
         try {
-            return com.movtery.zalithlauncher.feature.version.VersionsManager.INSTANCE
-                    .getCurrentVersion().getGameDir();
+            // VersionsManager is a Kotlin object: getters are static members, there is no INSTANCE field.
+            com.movtery.zalithlauncher.feature.version.Version version =
+                    com.movtery.zalithlauncher.feature.version.VersionsManager.getCurrentVersion();
+            return version == null ? null : version.getGameDir();
         } catch (Throwable t) {
             return null;
         }

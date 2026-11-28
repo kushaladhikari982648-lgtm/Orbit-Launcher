@@ -145,6 +145,7 @@ object VersionsManager {
     /**
      * @return 获取当前的版本
      */
+    @JvmStatic
     fun getCurrentVersion(): Version? {
         if (versions.isEmpty()) return null
 
