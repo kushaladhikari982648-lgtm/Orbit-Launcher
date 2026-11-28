@@ -23,6 +23,11 @@ public final class PerformanceProfileTest {
         return args.contains(flag);
     }
 
+    private static boolean noPrefix(List<String> args, String prefix) {
+        for (String arg : args) if (arg.startsWith(prefix)) return false;
+        return true;
+    }
+
     public static void main(String[] args) throws Exception {
         refreshModes();
         fpsLimit();
@@ -104,23 +109,30 @@ public final class PerformanceProfileTest {
         check(has(entry, "-XX:-ClassUnloadingWithConcurrentMark"), "no pointless class unloading");
         check(has(entry, "-XX:+UseSerialGC") == true, "one collector only");
 
-        // Entry-level with more cores: Parallel instead of Serial (Serial would leave the cores idle).
+        // A 2 GB heap on 8 cores: Parallel, but no collector-thread cap (the heap is below the moderate band).
         List<String> small = PerformanceProfile.getJvmArgs(25, 2048, 8, false, none);
         check(has(small, "-XX:+UseParallelGC"), "2 GB heap uses Parallel GC");
         check(has(small, "-XX:GCTimeRatio=12"), "growth ratio for Parallel");
         check(!has(small, "-XX:+UseSerialGC"), "not Serial on 8 cores");
-        check(small.contains("-XX:ParallelGCThreads=4"), "half the cores collect");
-        check(!small.contains("-XX:MaxGCPauseMillis=40"), "Parallel ignores the pause target");
+        check(!has(small, "-XX:MaxGCPauseMillis=40"), "Parallel ignores the pause target");
+        check(noPrefix(small, "-XX:ParallelGCThreads="), "small heap needs no thread cap");
 
-        // High-end: 12 GB phone, 16 cores, 8 GB heap, G1 stays and gets a pause target.
+        // 3 GB on 8 cores: G1 with a pause target and half the cores collecting.
+        List<String> moderate = PerformanceProfile.getJvmArgs(25, 3072, 8, false, none);
+        check(!has(moderate, "-XX:+UseParallelGC") && !has(moderate, "-XX:+UseSerialGC"), "G1 above 2 GB");
+        check(moderate.contains("-XX:MaxGCPauseMillis=40"), "G1 pause target");
+        check(moderate.contains("-XX:ParallelGCThreads=4"), "half the cores collect");
+        check(!has(moderate, "-XX:GCTimeRatio=12"), "G1 uses its own time ratio");
+        check(!has(moderate, "-XX:+UseTransparentHugePages"), "no huge pages: JREUtils purges them");
+
+        // High-end: 12 GB phone, 16 cores, 8 GB heap: G1 stays, concurrent collector threads are capped.
         List<String> highEnd = PerformanceProfile.getJvmArgs(25, 8192, 16, false, none);
         check(!has(highEnd, "-XX:+UseParallelGC") && !has(highEnd, "-XX:+UseSerialGC"), "G1 stays on flagships");
         check(highEnd.contains("-XX:MaxGCPauseMillis=40"), "G1 pause target");
-        check(!highEnd.contains("-XX:GCTimeRatio=12"), "G1 uses its own time ratio");
-        check(highEnd.contains("-XX:ParallelGCThreads=8"), "large heap still reserves collector cores");
-        check(!has(highEnd, "-XX:+UseTransparentHugePages"), "no huge pages: JREUtils purges them");
+        check(noPrefix(highEnd, "-XX:ParallelGCThreads="), "large heaps are not capped there");
+        check(highEnd.contains("-XX:ConcGCThreads=4"), "a quarter of the cores collect concurrently");
 
-        // Java 8 has no G1-by-default promise and no ClassUnloadingWithConcurrentMark.
+        // Java 8: the pause target is not a G1 default there, so the collector is chosen explicitly.
         List<String> java8 = PerformanceProfile.getJvmArgs(8, 4096, 8, false, none);
         check(has(java8, "-XX:+UseParallelGC"), "Java 8 with a small heap stays off CMS");
         check(!has(java8, "-XX:-ClassUnloadingWithConcurrentMark"), "Java 9+ only option");
