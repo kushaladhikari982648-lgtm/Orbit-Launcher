@@ -24,6 +24,12 @@
   - Fixed native library path splitting, renderer fallbacks, and hook byte restoration in `JREUtils.java` and `lwjgl_dlopen_hook.c`.
   - Eliminated per-event allocations, unbounded `stdio_is.c` line buffering, and background Discord RPC / memory-polling overhead when backgrounded or hidden.
 
+- **Highest Refresh Rate & smoother gameplay**:
+  - New **Settings > Video > Highest Refresh Rate** switch: asks Android for your screen's fastest refresh mode when the system keeps Minecraft at 60 Hz, using the panel's own maximum (90 Hz entry-level phones and 165 Hz flagships each get theirs). The game window re-requests it when it regains focus, because some vendors reset the mode in the background.
+  - Minecraft no longer assumes every phone is 60 Hz: the GLFW stub reported a hard-coded 60 Hz to the game, which drove its V-Sync limiter and mods that pick a frame target. It now receives the panel's rate (or the requested mode). The FPS limit is raised to "Unlimited" only when the saved value is below what the screen can show, and turning the switch off restores your own value.
+  - JVM options are now sized per device instead of one fixed set: entry-level phones (Helio A22 class, small heaps) avoid G1's bookkeeping and prefer Parallel/Serial with no G1-only pause target, while flagships keep G1 with a 40 ms pause goal and fewer collector cores competing with the render thread.
+  - Smaller per-frame costs: the FPS overlay no longer rewrites its label every tick, the virtual mouse is clamped to the game window (it could freeze away from the edges with resolution scaling), touch-look math stays in floats, LWJGL stack checks are off unless requested, and new profiles keep mipmaps on.
+
 ### Packages Included (ARM 32-bit & 64-bit Only)
 - `Orbit Launcher 1.0.3.apk` — 64-bit ARM (`arm64-v8a`)
 - `Orbit Launcher 1.0.3 (32-bit).apk` — 32-bit ARM (`armeabi-v7a`)
