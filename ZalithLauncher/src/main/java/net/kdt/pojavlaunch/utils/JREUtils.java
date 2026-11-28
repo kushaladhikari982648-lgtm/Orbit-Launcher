@@ -3,6 +3,9 @@ package net.kdt.pojavlaunch.utils;
 import net.kdt.pojavlaunch.MinecraftGLSurface;
 import com.movtery.zalithlauncher.launch.SdlSupport;
 import com.movtery.zalithlauncher.launch.LowMemoryProfile;
+import com.movtery.zalithlauncher.launch.PerformanceProfile;
+import com.movtery.zalithlauncher.utils.platform.DisplayRefreshController;
+import com.movtery.zalithlauncher.utils.platform.DisplayRefreshPolicy;
 import com.movtery.zalithlauncher.utils.platform.LowEndPolicy;
 import static com.movtery.zalithlauncher.utils.path.PathManager.DIR_NATIVE_LIB;
 import static net.kdt.pojavlaunch.Architecture.ARCH_X86;
@@ -513,6 +516,18 @@ public final class JREUtils {
         if (!hasLwjglAllocator) {
             userArgs.add("-Dorg.lwjgl.system.allocator=system");
         }
+        // LWJGL's debug/checks streams: the off-heap leak tracker walks every stack frame of every allocation,
+        // which is a per-frame cost while Minecraft builds its buffers. Off unless the user asked for it.
+        boolean hasNoChecks = false;
+        for (String arg : userArgs) {
+            if (arg != null && arg.startsWith("-Dorg.lwjgl.util.NoChecks=")) {
+                hasNoChecks = true;
+                break;
+            }
+        }
+        if (!hasNoChecks) {
+            userArgs.add("-Dorg.lwjgl.util.NoChecks=true");
+        }
 
         // Runtime specific JVM fixes (see getArm32FixArgs). They must stay before JVMArgs,
         // which end with the main class.
@@ -530,6 +545,18 @@ public final class JREUtils {
             Logger.appendToLog("Info: " + allocation + " MB allocation, adding: " + String.join(" ", lowMemoryArgs));
         }
         userArgs.addAll(lowMemoryArgs);
+
+        // Hardware-sized JVM options (collector, pause target, GC threads), see PerformanceProfile
+        List<String> performanceArgs = PerformanceProfile.getJvmArgs(
+                runtime.javaVersion,
+                allocation,
+                java.lang.Runtime.getRuntime().availableProcessors(),
+                AllSettings.getLowEndMode().getValue(),
+                userArgs);
+        if (!performanceArgs.isEmpty()) {
+            Logger.appendToLog("Info: performance profile, adding: " + String.join(" ", performanceArgs));
+        }
+        userArgs.addAll(performanceArgs);
 
         if (gameVersion == null) {
             // Installer callers still supply a complete command; prepend their legacy properties.
@@ -730,6 +757,12 @@ public final class JREUtils {
                 // GLFW Stub width height
                 "-Dglfwstub.windowWidth=" + Tools.getDisplayFriendlyRes(currentDisplayMetrics.widthPixels, AllSettings.getResolutionRatio().getValue() / 100F),
                 "-Dglfwstub.windowHeight=" + Tools.getDisplayFriendlyRes(currentDisplayMetrics.heightPixels, AllSettings.getResolutionRatio().getValue() / 100F),
+                // Minecraft reads the monitor rate through the GLFW stub; without this it assumes 60 Hz on
+                // every phone, whatever the panel does (see GLFW.internalChangeMonitorRefreshRate). The
+                // measured rate was captured on the UI thread by Tools.updateWindowSize (launchWithUtils).
+                "-Dglfwstub.refreshRate=" + Math.round(DisplayRefreshPolicy.reportedRefreshRate(
+                        Tools.currentDisplayMetricsRefreshHz, DisplayRefreshController.getRequestedHz(),
+                        AllSettings.getForceHighestRefreshRate().getValue())),
                 "-Dglfwstub.initEgl=false",
                 "-Dext.net.resolvPath=" +resolvFile,
                 "-Dlog4j2.formatMsgNoLookups=true", //Log4j RCE mitigation

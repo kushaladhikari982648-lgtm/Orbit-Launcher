@@ -46,6 +46,13 @@ class AllSettings {
         @JvmStatic
         val forceVsync = BooleanSettingUnit("force_vsync", false)
 
+        /**
+         * Requests the panel's fastest refresh mode for the game window, for phones that keep everything but
+         * their own games at 60 Hz. See DisplayRefreshController and DisplayRefreshPolicy.
+         */
+        @JvmStatic
+        val forceHighestRefreshRate = BooleanSettingUnit("force_highest_refresh_rate", false)
+
         @JvmStatic
         val vsyncInZink = BooleanSettingUnit("vsync_in_zink", false)
 

@@ -255,8 +255,16 @@ public final class Tools {
 
     public static DisplayMetrics currentDisplayMetrics;
 
+    /**
+     * Refresh rate of the display the launcher runs on, in Hz, captured together with the display metrics on
+     * the UI thread so that the game's launch arguments can report it (the launch thread cannot use the
+     * WindowManager). See GLFW in the lwjgl-glfw-classes component.
+     */
+    public static float currentDisplayMetricsRefreshHz = 0f;
+
     public static void updateWindowSize(BaseActivity activity) {
         currentDisplayMetrics = getDisplayMetrics(activity);
+        currentDisplayMetricsRefreshHz = activity.getWindowManager().getDefaultDisplay().getRefreshRate();
 
         CallbackBridge.physicalWidth = currentDisplayMetrics.widthPixels;
         CallbackBridge.physicalHeight = currentDisplayMetrics.heightPixels;

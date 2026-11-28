@@ -5,6 +5,7 @@ import android.content.res.Resources
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.widget.Toast
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -32,6 +33,8 @@ import com.movtery.zalithlauncher.ui.fragment.settings.wrapper.ListSettingsWrapp
 import com.movtery.zalithlauncher.ui.fragment.settings.wrapper.SeekBarSettingsWrapper
 import com.movtery.zalithlauncher.ui.fragment.settings.wrapper.SwitchSettingsWrapper
 import com.movtery.zalithlauncher.utils.ZHTools
+import com.movtery.zalithlauncher.utils.platform.DisplayRefreshController
+import com.movtery.zalithlauncher.utils.platform.DisplayRefreshPolicy
 import com.movtery.zalithlauncher.utils.file.FileTools
 import com.movtery.zalithlauncher.utils.path.PathManager
 import com.movtery.zalithlauncher.utils.path.UrlManager
@@ -40,6 +43,7 @@ import net.kdt.pojavlaunch.contracts.OpenDocumentWithExtension
 import org.apache.commons.io.FileUtils
 import org.greenrobot.eventbus.EventBus
 import java.io.File
+import java.util.Locale
 
 class VideoSettingsFragment : AbstractSettingsFragment(R.layout.settings_fragment_video, SettingCategory.VIDEO) {
     private lateinit var binding: SettingsFragmentVideoBinding
@@ -239,6 +243,16 @@ class VideoSettingsFragment : AbstractSettingsFragment(R.layout.settings_fragmen
 
         SwitchSettingsWrapper(
             context,
+            AllSettings.forceHighestRefreshRate,
+            binding.highestRefreshRateLayout,
+            binding.highestRefreshRate
+        ).setOnCheckedChangeListener { _, isChecked, listener ->
+            listener.onSave()
+            showRefreshRateResult(isChecked)
+        }
+
+        SwitchSettingsWrapper(
+            context,
             AllSettings.forceVsync,
             binding.forceVsyncLayout,
             binding.forceVsync
@@ -279,6 +293,36 @@ class VideoSettingsFragment : AbstractSettingsFragment(R.layout.settings_fragmen
         changeResolutionRatioPreview(AllSettings.resolutionRatio.getValue())
         computeVisibility()
     }
+
+    /**
+     * Applies the switch to the launcher window right away and reports what this screen actually offers, so the
+     * setting never promises more than the panel can do.
+     */
+    private fun showRefreshRateResult(enabled: Boolean) {
+        val activity = activity ?: return
+        val context = activity
+        if (!enabled) {
+            DisplayRefreshController.clearMode(requireActivity().window)
+            return
+        }
+        val requested = DisplayRefreshController.requestHighestMode(activity)
+        val maxHz = DisplayRefreshController.panelMaxHz(context)
+        val message = if (requested >= DisplayRefreshPolicy.MIN_REFRESH_HZ) {
+            context.getString(
+                R.string.setting_highest_refresh_rate_applied,
+                formatHz(requested),
+                formatHz(if (maxHz > requested) maxHz else requested)
+            )
+        } else {
+            context.getString(
+                R.string.setting_highest_refresh_rate_no_faster_mode,
+                formatHz(DisplayRefreshController.getCurrentHz(context))
+            )
+        }
+        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+    }
+
+    private fun formatHz(hz: Float): String = if (hz <= 0f) "60" else String.format(Locale.US, "%.0f", hz)
 
     private fun changeResolutionRatioPreview(progress: Int) {
         binding.resolutionRatioPreview.text = getResolutionRatioPreview(resources, progress)

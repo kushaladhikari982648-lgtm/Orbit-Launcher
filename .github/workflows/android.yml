@@ -138,6 +138,39 @@ jobs:
           javac --release 8 -d "$RUNNER_TEMP/policy-tests" jre_lwjgl3glfw/src/main/java/org/lwjgl/glfw/WindowState.java tests/java/WindowStateTest.java ZalithLauncher/src/main/java/com/movtery/zalithlauncher/utils/platform/LowEndPolicy.java tests/java/LowEndPolicyTest.java
           java -cp "$RUNNER_TEMP/policy-tests" org.lwjgl.glfw.WindowStateTest
           java -cp "$RUNNER_TEMP/policy-tests" LowEndPolicyTest
+          # Highest refresh rate mode choice, FPS limit rule and the hardware-sized JVM profile
+          javac --release 8 -d "$RUNNER_TEMP/perf-tests" ZalithLauncher/src/main/java/com/movtery/zalithlauncher/launch/PerformanceProfile.java ZalithLauncher/src/main/java/com/movtery/zalithlauncher/launch/FpsLimitStore.java ZalithLauncher/src/main/java/com/movtery/zalithlauncher/utils/platform/DisplayRefreshPolicy.java tests/java/PerformanceProfileTest.java
+          java -cp "$RUNNER_TEMP/perf-tests" PerformanceProfileTest
+
+  BuildGlfwStub:
+    # The jar is committed, so this only produces a commit when the stub classes actually changed.
+    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up JDK 8 (the stub is compiled for Java 8)
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '8'
+      - name: Rebuild the committed GLFW stub jar
+        run: |
+          # The APK ships the committed assets/components/lwjgl3/lwjgl-glfw-classes.jar so that first launches
+          # work without a Gradle step. Rebuild it from jre_lwjgl3glfw (which carries the refresh-rate fix) and
+          # commit it only when its bytes changed, together with the version stamp the unpacker compares.
+          ./gradlew :jre_lwjgl3glfw:jar --no-daemon -q
+          JARS="ZalithLauncher/src/main/assets/components/lwjgl3/lwjgl-glfw-classes.jar ZalithLauncher/src/main/assets/components/lwjgl3/lwjgl-glfw-stub.jar"
+          if git diff --quiet -- $JARS; then
+            echo "GLFW stub jar unchanged"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add $JARS ZalithLauncher/src/main/assets/components/lwjgl3/version
+          git commit -m 'Rebuild the GLFW stub jar (display refresh rate reporting) [skip ci]'
+          git push origin "HEAD:${{ github.ref_name }}"
 
   BuildArm32And64Only:
     needs: [CompatibilityChecks, NativeDependencies]

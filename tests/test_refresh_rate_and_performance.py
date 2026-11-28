@@ -1,0 +1,118 @@
+"""Highest-refresh-rate setting and the performance profile.
+
+The setting itself cannot be exercised without a phone panel, so these tests pin the parts that decide what
+the launcher asks Android for and what it tells Minecraft, and the pure JVM policy (built and run for real by
+CompatibilityChecks in CI).
+"""
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[1]
+SRC = ROOT / 'ZalithLauncher/src/main/java'
+GLFW = ROOT / 'jre_lwjgl3glfw/src/main/java'
+RES = ROOT / 'ZalithLauncher/src/main/res'
+
+
+def read(path):
+    return (ROOT / path).read_text(encoding='utf-8')
+
+
+class RefreshRateSettingTests(unittest.TestCase):
+    def test_video_settings_has_a_highest_refresh_rate_switch(self):
+        root = ET.parse(RES / 'layout/settings_fragment_video.xml').getroot()
+        ids = [e.get('{http://schemas.android.com/apk/res/android}id', '').split('/')[-1]
+               for e in root.iter()]
+        for control in ('highest_refresh_rate_layout', 'highest_refresh_rate_title',
+                        'highest_refresh_rate_summary', 'highest_refresh_rate'):
+            self.assertIn(control, ids)
+        # Exactly one switch, so the row cannot be toggled from two places.
+        self.assertEqual(1, ids.count('highest_refresh_rate'))
+        switches = [e for e in root.iter()
+                    if e.get('{http://schemas.android.com/apk/res/android}id', '').endswith('/highest_refresh_rate')]
+        self.assertEqual('Switch', switches[0].tag)
+        self.assertEqual('@string/setting_highest_refresh_rate_title',
+                         next(e for e in root.iter()
+                              if e.get('{http://schemas.android.com/apk/res/android}id', '').endswith(
+                                  '/highest_refresh_rate_title')).get(
+                             '{http://schemas.android.com/apk/res/android}text'))
+
+    def test_setting_is_saved_and_bound_to_the_switch(self):
+        settings = read('ZalithLauncher/src/main/java/com/movtery/zalithlauncher/setting/AllSettings.kt')
+        self.assertIn('val forceHighestRefreshRate = BooleanSettingUnit("force_highest_refresh_rate", false)', settings)
+        fragment = read('ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/fragment/settings/'
+                        'VideoSettingsFragment.kt')
+        self.assertIn('AllSettings.forceHighestRefreshRate', fragment)
+        self.assertIn('binding.highestRefreshRateLayout', fragment)
+        self.assertIn('binding.highestRefreshRate', fragment)
+        # The row reports what the panel really offers instead of promising frames.
+        self.assertIn('showRefreshRateResult', fragment)
+        strings = read('ZalithLauncher/src/main/res/values/strings.xml')
+        for name in ('setting_highest_refresh_rate_title', 'setting_highest_refresh_rate_desc',
+                     'setting_highest_refresh_rate_applied', 'setting_highest_refresh_rate_no_faster_mode'):
+            self.assertIn('name="%s"' % name, strings)
+
+    def test_game_window_requests_the_mode_and_reapplies_on_focus(self):
+        controller = read('ZalithLauncher/src/main/java/com/movtery/zalithlauncher/utils/platform/'
+                          'DisplayRefreshController.java')
+        self.assertIn('preferredDisplayModeId', controller)
+        self.assertIn('setFrameRate(', controller)
+        self.assertIn('getSupportedModes()', controller)
+        activity = read('ZalithLauncher/src/main/java/net/kdt/pojavlaunch/MainActivity.java')
+        self.assertIn('DisplayRefreshController.reapply(this);', activity)
+        # onCreate, onResume and the focus change all re-apply: vendors drop the mode when backgrounded.
+        self.assertGreaterEqual(activity.count('DisplayRefreshController.reapply(this)'), 3)
+        self.assertIn('if (hasFocus) DisplayRefreshController.reapply(this);', activity)
+        surface = read('ZalithLauncher/src/main/java/net/kdt/pojavlaunch/MinecraftGLSurface.java')
+        self.assertIn('DisplayRefreshController.applySurfaceFrameRate(surface);', surface)
+        self.assertIn('syncMonitorRefreshRate();', surface)
+
+    def test_minecraft_is_not_left_thinking_every_screen_is_60hz(self):
+        glfw = read('jre_lwjgl3glfw/src/main/java/org/lwjgl/glfw/GLFW.java')
+        self.assertIn('PROP_REFRESH_RATE = "glfwstub.refreshRate"', glfw)
+        self.assertIn('internalChangeMonitorRefreshRate', glfw)
+        self.assertNotIn('mGLFWVideoMode.REFRESHRATE, 60);', glfw)
+        launch = read('ZalithLauncher/src/main/java/net/kdt/pojavlaunch/utils/JREUtils.java')
+        self.assertIn('"-Dglfwstub.refreshRate="', launch)
+        # The APK ships the committed jar, so CI must rebuild it from these sources.
+        workflow = read('.github/workflows/android.yml')
+        self.assertIn('BuildGlfwStub', workflow)
+        self.assertIn('./gradlew :jre_lwjgl3glfw:jar', workflow)
+        self.assertIn('lwjgl-glfw-classes.jar', workflow)
+        self.assertIn('DisplayRefreshPolicy.reportedRefreshRate(', launch)
+        tools = read('ZalithLauncher/src/main/java/net/kdt/pojavlaunch/Tools.java')
+        self.assertIn('currentDisplayMetricsRefreshHz = activity.getWindowManager()', tools)
+
+    def test_fps_limit_is_raised_only_when_it_would_bound_the_panel(self):
+        surface = read('ZalithLauncher/src/main/java/net/kdt/pojavlaunch/MinecraftGLSurface.java')
+        self.assertIn('PerformanceProfile.frameRateLimit(', surface)
+        self.assertIn('FpsLimitStore.save(gameDir, configuredLimit);', surface)
+        self.assertIn('PerformanceProfile.restoredLimit(', surface)
+        profile = read('ZalithLauncher/src/main/java/com/movtery/zalithlauncher/launch/PerformanceProfile.java')
+        self.assertIn('MINECRAFT_UNLIMITED_FPS = 260', profile)
+        # Raising the limit must not happen with V-Sync on, where the game forces 60 FPS anyway.
+        self.assertIn('if (forceVsync || !highestRefresh || panelHz < 60f) return 0;', profile)
+
+
+class PerformanceProfileTests(unittest.TestCase):
+    def test_low_memory_profile_no_longer_adds_a_g1_only_option_blindly(self):
+        low = read('ZalithLauncher/src/main/java/com/movtery/zalithlauncher/launch/LowMemoryProfile.kt')
+        self.assertNotIn('"-XX:MaxGCPauseMillis=50"', low)
+        self.assertIn('PerformanceProfile', read('ZalithLauncher/src/main/java/net/kdt/pojavlaunch/utils/JREUtils.java'))
+
+    @unittest.skipUnless(shutil.which('javac') and shutil.which('java'), 'JDK required; executed in CI')
+    def test_real_policy_on_both_device_ends(self):
+        with tempfile.TemporaryDirectory() as out:
+            subprocess.run(['javac', '--release', '8', '-d', out,
+                            str(SRC / 'com/movtery/zalithlauncher/launch/PerformanceProfile.java'),
+                            str(SRC / 'com/movtery/zalithlauncher/launch/FpsLimitStore.java'),
+                            str(SRC / 'com/movtery/zalithlauncher/utils/platform/DisplayRefreshPolicy.java'),
+                            str(ROOT / 'tests/java/PerformanceProfileTest.java')], check=True)
+            subprocess.run(['java', '-ea', '-cp', out, 'PerformanceProfileTest'], check=True, timeout=60)
+
+
+if __name__ == '__main__':
+    unittest.main()

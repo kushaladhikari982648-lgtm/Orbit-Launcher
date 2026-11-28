@@ -35,6 +35,8 @@ class GameMenuViewWrapper(
     private var visible: Boolean = false
 
     private var scopeFx: IFxScopeControl? = null
+    /** Last value pushed to the FPS label; the timer runs while the game renders, so avoid needless UI work. */
+    private var lastFpsText: Int? = null
 
     init {
         refreshState()
@@ -131,8 +133,14 @@ class GameMenuViewWrapper(
                 TaskExecutors.runInUIThread { memoryText.text = memoryString }
             }
             if (showFPS) {
-                val fpsString = "FPS: ${CallbackBridge.getCurrentFps()}"
-                TaskExecutors.runInUIThread { fpsText.text = fpsString }
+                // Only touch the TextView when the value changed: a text set during gameplay invalidates and
+                // re-lays-out the overlay window on the UI thread, which shows up as frame-time spikes.
+                val fps = CallbackBridge.getCurrentFps()
+                if (fps != lastFpsText) {
+                    lastFpsText = fps
+                    val fpsString = "FPS: $fps"
+                    TaskExecutors.runInUIThread { fpsText.text = fpsString }
+                }
             }
         }
 

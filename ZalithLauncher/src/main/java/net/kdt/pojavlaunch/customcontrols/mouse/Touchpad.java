@@ -133,9 +133,23 @@ public class Touchpad extends View implements GrabListener, AbstractTouchpad {
 
     @Override
     public void applyMotionVector(float x, float y) {
-        mMouseX = Math.max(0, Math.min(currentDisplayMetrics.widthPixels, mMouseX + x * (AllSettings.getMouseSpeed().getValue() / 100f)));
-        mMouseY = Math.max(0, Math.min(currentDisplayMetrics.heightPixels, mMouseY + y * (AllSettings.getMouseSpeed().getValue() / 100f)));
+        // The pointer lives in game-window coordinates (resolution scaling applied), so it must be clamped to
+        // that window: clamping to the raw display size froze the cursor away from the edges when the game
+        // renders above 100 % and let it leave the window below 100 %.
+        float speed = AllSettings.getMouseSpeed().getValue() / 100f;
+        float maxX = windowWidth() * AllStaticSettings.scaleFactor;
+        float maxY = windowHeight() * AllStaticSettings.scaleFactor;
+        mMouseX = Math.max(0, Math.min(maxX, mMouseX + x * speed));
+        mMouseY = Math.max(0, Math.min(maxY, mMouseY + y * speed));
         updateMousePosition();
+    }
+
+    private static float windowWidth() {
+        return CallbackBridge.windowWidth > 0 ? CallbackBridge.windowWidth : currentDisplayMetrics.widthPixels;
+    }
+
+    private static float windowHeight() {
+        return CallbackBridge.windowHeight > 0 ? CallbackBridge.windowHeight : currentDisplayMetrics.heightPixels;
     }
 
     @Override

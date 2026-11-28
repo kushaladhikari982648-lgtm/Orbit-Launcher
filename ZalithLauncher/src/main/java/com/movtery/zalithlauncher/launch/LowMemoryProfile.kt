@@ -19,6 +19,8 @@ import java.util.GregorianCalendar
  *   Java 21 refuses the option ("Unrecognized VM option"), and it needs a 64-bit JVM.
  * - String deduplication (with every collector since Java 18): another few percent, fewer collections.
  * - Not used: Serial GC was worse (full collections triggered by class metadata, pauses up to 450 ms).
+ * - Not here either: -XX:MaxGCPauseMillis. It is a G1 option; Parallel and Serial ignore it, and it is now
+ *   added by PerformanceProfile only for the collector that reads it.
  *
  * Both are left out if the user's own Java arguments mention them, so either can be turned off there
  * (for example -XX:-UseCompactObjectHeaders).
@@ -36,9 +38,6 @@ object LowMemoryProfile {
         }
         if (!userSet("DisableExplicitGC")) {
             args.add("-XX:+DisableExplicitGC")
-        }
-        if (!userSet("MaxGCPauseMillis")) {
-            args.add("-XX:MaxGCPauseMillis=50")
         }
         if (allocationMb <= MAX_ALLOCATION_MB) {
             if (runtime.javaVersion >= 18 && !userSet("StringDeduplication")) {

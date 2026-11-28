@@ -63,6 +63,7 @@ import com.movtery.zalithlauncher.task.TaskExecutors;
 import com.movtery.zalithlauncher.ui.activity.BaseActivity;
 import com.movtery.zalithlauncher.ui.dialog.KeyboardDialog;
 import com.movtery.zalithlauncher.ui.dialog.SelectControlsDialog;
+import com.movtery.zalithlauncher.utils.platform.DisplayRefreshController;
 import com.movtery.zalithlauncher.ui.dialog.SelectMouseDialog;
 import com.movtery.zalithlauncher.ui.fragment.settings.VideoSettingsFragment;
 import com.movtery.zalithlauncher.ui.subassembly.adapter.ObjectSpinnerAdapter;
@@ -282,6 +283,10 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
         // Set the sustained performance mode for available APIs
         window.setSustainedPerformanceMode(AllSettings.getSustainedPerformance().getValue());
 
+        // Ask for the panel's fastest mode up front (and again on every focus change below): phones that cap
+        // ordinary apps at 60 Hz otherwise keep the game there even with V-Sync off.
+        DisplayRefreshController.reapply(this);
+
         // 防止系统息屏
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
@@ -442,6 +447,7 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) DisplayRefreshController.reapply(this);
         CallbackBridge.nativeSetWindowState(CallbackBridge.WINDOW_STATE_FOCUSED, hasFocus);
         if (MinecraftGLSurface.sdlEnabled) {
             org.libsdl.app.SDLActivity.nativeFocusChanged(hasFocus);
@@ -451,6 +457,7 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
     @Override
     public void onResume() {
         super.onResume();
+        DisplayRefreshController.reapply(this);
         if (AllStaticSettings.enableGyro) mGyroControl.enable();
         CallbackBridge.nativeSetWindowState(CallbackBridge.WINDOW_STATE_FOCUSED, hasWindowFocus());
         if (MinecraftGLSurface.sdlEnabled && hasWindowFocus()) {

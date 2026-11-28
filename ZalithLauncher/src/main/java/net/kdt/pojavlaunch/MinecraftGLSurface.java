@@ -31,7 +31,10 @@ import com.movtery.zalithlauncher.feature.MCOptions;
 import com.movtery.zalithlauncher.feature.log.Logging;
 import com.movtery.zalithlauncher.setting.AllSettings;
 import com.movtery.zalithlauncher.setting.AllStaticSettings;
+import com.movtery.zalithlauncher.launch.FpsLimitStore;
+import com.movtery.zalithlauncher.launch.PerformanceProfile;
 import com.movtery.zalithlauncher.ui.activity.BaseActivity;
+import com.movtery.zalithlauncher.utils.platform.DisplayRefreshController;
 
 import net.kdt.pojavlaunch.customcontrols.ControlLayout;
 import net.kdt.pojavlaunch.customcontrols.gamepad.DefaultDataProvider;
@@ -173,6 +176,7 @@ public class MinecraftGLSurface extends View implements GrabListener {
                 @Override
                 public void surfaceChanged(@NonNull SurfaceHolder holder, int format, int width, int height) {
                     refreshSize();
+                    syncMonitorRefreshRate();
                     if (sdlEnabled) {
                         int sdlW = CallbackBridge.windowWidth > 0 ? CallbackBridge.windowWidth : Tools.currentDisplayMetrics.widthPixels;
                         int sdlH = CallbackBridge.windowHeight > 0 ? CallbackBridge.windowHeight : Tools.currentDisplayMetrics.heightPixels;
@@ -220,6 +224,7 @@ public class MinecraftGLSurface extends View implements GrabListener {
                 @Override
                 public void onSurfaceTextureSizeChanged(@NonNull SurfaceTexture surface, int width, int height) {
                     refreshSize();
+                    syncMonitorRefreshRate();
                     if (sdlEnabled) {
                         int sdlW = CallbackBridge.windowWidth > 0 ? CallbackBridge.windowWidth : Tools.currentDisplayMetrics.widthPixels;
                         int sdlH = CallbackBridge.windowHeight > 0 ? CallbackBridge.windowHeight : Tools.currentDisplayMetrics.heightPixels;
@@ -447,19 +452,78 @@ public class MinecraftGLSurface extends View implements GrabListener {
         EventBus.getDefault().post(new RefreshHotbarEvent());
     }
 
+    /**
+     * Keeps the refresh rate Minecraft sees at the panel's real rate (and at the requested mode when the
+     * "Highest Refresh Rate" setting asked for one), so a rotation or a mode switch does not leave the game
+     * believing the screen is 60 Hz.
+     */
+    private void syncMonitorRefreshRate() {
+        try {
+            float measured = DisplayRefreshController.getCurrentHz(getContext());
+            float reported = DisplayRefreshController.reportedHz(measured);
+            org.lwjgl.glfw.GLFW.internalChangeMonitorRefreshRate(Math.round(reported));
+        } catch (Throwable t) {
+            Logging.w("MGLSurface", "Could not update the reported refresh rate: " + t);
+        }
+    }
+
+    /** The game directory whose options.txt MCOptions is editing, for the FPS limit record. */
+    private java.io.File getGameDirForOptions() {
+        try {
+            return com.movtery.zalithlauncher.feature.version.VersionsManager.INSTANCE
+                    .getCurrentVersion().getGameDir();
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
     private void realStart(Surface surface){
         // Initial size set
         refreshSize();
+
+        // Tell the platform which rate this surface will render at (Android 11+), so vendor frame-rate
+        // controllers keep the panel at the requested mode instead of the 60 Hz app cap.
+        DisplayRefreshController.applySurfaceFrameRate(surface);
 
         //Load Minecraft options:
         MCOptions.INSTANCE.set("fullscreen", "false");
         MCOptions.INSTANCE.set("overrideWidth", String.valueOf(windowWidth));
         MCOptions.INSTANCE.set("overrideHeight", String.valueOf(windowHeight));
+        boolean highestRefresh = DisplayRefreshController.isEnabled();
         if (!AllSettings.getForceVsync().getValue()) {
             MCOptions.INSTANCE.set("enableVsync", "false");
-            if (!MCOptions.INSTANCE.containsKey("maxFps")) {
+            String configuredMaxFps = MCOptions.INSTANCE.get("maxFps");
+            if (configuredMaxFps == null) {
                 MCOptions.INSTANCE.set("maxFps", "260");
+                configuredMaxFps = "260";
             }
+            // "Highest Refresh Rate": a saved limit below the panel's rate would waste the requested mode
+            // (120 FPS on a 144/165 Hz screen), so it is raised to Minecraft's "Unlimited" (260).
+            int configuredLimit;
+            try {
+                configuredLimit = Integer.parseInt(configuredMaxFps.trim());
+            } catch (NumberFormatException e) {
+                configuredLimit = PerformanceProfile.MINECRAFT_UNLIMITED_FPS;
+            }
+            float panelHz = DisplayRefreshController.getRequestedHz();
+            if (panelHz <= 0f) panelHz = DisplayRefreshController.getCurrentHz(getContext());
+            java.io.File gameDir = getGameDirForOptions();
+            int limit = PerformanceProfile.frameRateLimit(configuredLimit, false, panelHz, highestRefresh);
+            if (limit > 0) {
+                // Remember the player's own limit first, so turning the setting off gives it back.
+                FpsLimitStore.save(gameDir, configuredLimit);
+                MCOptions.INSTANCE.set("maxFps", String.valueOf(limit));
+            } else {
+                // The setting is off (or V-Sync is on): undo an earlier raise if this is the value we wrote.
+                int restored = PerformanceProfile.restoredLimit(configuredLimit, FpsLimitStore.load(gameDir),
+                        AllSettings.getForceVsync().getValue(), highestRefresh);
+                if (restored > 0) {
+                    MCOptions.INSTANCE.set("maxFps", String.valueOf(restored));
+                    FpsLimitStore.clear(gameDir);
+                }
+            }
+            Logging.i("MGLSurface", "Frame rate limit " + MCOptions.INSTANCE.get("maxFps")
+                    + " (screen " + panelHz + " Hz, highest refresh rate setting " + highestRefresh + ")");
         }
         String graphicsBackend = com.movtery.zalithlauncher.launch.GraphicsBackend.resolveBackend();
         MCOptions.INSTANCE.set(com.movtery.zalithlauncher.launch.GraphicsBackend.OPTION, "\"" + graphicsBackend + "\"");

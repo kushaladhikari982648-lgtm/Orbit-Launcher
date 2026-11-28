@@ -430,6 +430,10 @@
     <string name="setting_use_surface_view_title">Use Alternative Surface Rendering</string>
     <string name="setting_use_surface_view_desc">May help improve performance on devices limited by GPU capabilities</string>
     <string name="setting_sustained_performance_title">Enable Sustained Performance Mode</string>
+    <string name="setting_highest_refresh_rate_title">Highest Refresh Rate</string>
+    <string name="setting_highest_refresh_rate_desc">Asks Android for your screen\'s fastest refresh mode when the system keeps Minecraft at 60 Hz. Only helps if the screen itself supports more.</string>
+    <string name="setting_highest_refresh_rate_applied">Highest refresh rate: %1$s Hz requested (screen supports up to %2$s Hz)</string>
+    <string name="setting_highest_refresh_rate_no_faster_mode">This screen reports no faster mode than %1$s Hz</string>
     <string name="setting_force_vsync_title">Force V-Sync</string>
     <string name="setting_limit_overheating_throttling">Prevent overheating throttling by limiting peak performance</string>
     <string name="setting_vsync_in_zink_title">Allow V-Sync with Zink</string>

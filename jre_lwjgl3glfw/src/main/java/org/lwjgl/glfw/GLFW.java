@@ -504,6 +504,7 @@ public class GLFW
     private static Map<Integer, String> mGLFWKeyCodes;
     private static GLFWVidMode mGLFWVideoMode;
     private static long mGLFWWindowMonitor;
+    private static volatile int mGLFWRefreshRate = 60;
 
     private static double mGLFWInitialTime;
 
@@ -516,6 +517,13 @@ public class GLFW
 
     private static final String PROP_WINDOW_WIDTH = "glfwstub.windowWidth";
     private static final String PROP_WINDOW_HEIGHT= "glfwstub.windowHeight";
+    /**
+     * The display's refresh rate. The stub used to report a hard-coded 60 Hz, which made Minecraft's
+     * "monitor refresh rate" 60 on every phone: its VSync limiter and the FPS readout follow that value, and
+     * mods that pick a target from it stayed at 60 as well. The launcher passes the measured rate, or the rate
+     * of the display mode it requested with the "Highest Refresh Rate" setting.
+     */
+    private static final String PROP_REFRESH_RATE = "glfwstub.refreshRate";
     public static long mainContext = 0;
 
     static {
@@ -553,7 +561,8 @@ public class GLFW
         memPutInt(mGLFWVideoMode.address() + mGLFWVideoMode.REDBITS, 8);
         memPutInt(mGLFWVideoMode.address() + mGLFWVideoMode.GREENBITS, 8);
         memPutInt(mGLFWVideoMode.address() + mGLFWVideoMode.BLUEBITS, 8);
-        memPutInt(mGLFWVideoMode.address() + mGLFWVideoMode.REFRESHRATE, 60);
+        mGLFWRefreshRate = parseRefreshRate(System.getProperty(PROP_REFRESH_RATE));
+        memPutInt(mGLFWVideoMode.address() + mGLFWVideoMode.REFRESHRATE, mGLFWRefreshRate);
 
         // A way to generate key code names
         Field[] thisFieldArr = GLFW.class.getFields();
@@ -648,6 +657,35 @@ public class GLFW
         if (mGLFWVideoMode == null) return;
         memPutInt(mGLFWVideoMode.address() + (long) mGLFWVideoMode.WIDTH, mGLFWWindowWidth);
         memPutInt(mGLFWVideoMode.address() + (long) mGLFWVideoMode.HEIGHT, mGLFWWindowHeight);
+    }
+
+    /** Accepts "144" and "144.0"; anything unusable falls back to 60 Hz. */
+    private static int parseRefreshRate(String value) {
+        if (value == null) return 60;
+        try {
+            int rate = (int) Math.round(Double.parseDouble(value.trim()));
+            return rate >= 1 ? rate : 60;
+        } catch (NumberFormatException e) {
+            return 60;
+        }
+    }
+
+    /**
+     * Updates the refresh rate Minecraft sees (glfwGetVideoMode). Called by the launcher when the panel mode
+     * changes, e.g. after the "Highest Refresh Rate" setting requested a faster mode.
+     *
+     * @param refreshRate the display rate in Hz; values below 1 are ignored
+     */
+    public static void internalChangeMonitorRefreshRate(int refreshRate) {
+        if (refreshRate < 1) return;
+        mGLFWRefreshRate = refreshRate;
+        if (mGLFWVideoMode == null) return;
+        memPutInt(mGLFWVideoMode.address() + (long) mGLFWVideoMode.REFRESHRATE, mGLFWRefreshRate);
+    }
+
+    /** The refresh rate currently reported to the game. */
+    public static int internalGetMonitorRefreshRate() {
+        return mGLFWRefreshRate;
     }
 
     public static GLFWWindowProperties internalGetWindow(long window) {
