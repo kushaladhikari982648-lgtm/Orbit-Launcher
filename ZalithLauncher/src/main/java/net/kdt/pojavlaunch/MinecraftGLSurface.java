@@ -176,7 +176,6 @@ public class MinecraftGLSurface extends View implements GrabListener {
                 @Override
                 public void surfaceChanged(@NonNull SurfaceHolder holder, int format, int width, int height) {
                     refreshSize();
-                    syncMonitorRefreshRate();
                     if (sdlEnabled) {
                         int sdlW = CallbackBridge.windowWidth > 0 ? CallbackBridge.windowWidth : Tools.currentDisplayMetrics.widthPixels;
                         int sdlH = CallbackBridge.windowHeight > 0 ? CallbackBridge.windowHeight : Tools.currentDisplayMetrics.heightPixels;
@@ -224,7 +223,6 @@ public class MinecraftGLSurface extends View implements GrabListener {
                 @Override
                 public void onSurfaceTextureSizeChanged(@NonNull SurfaceTexture surface, int width, int height) {
                     refreshSize();
-                    syncMonitorRefreshRate();
                     if (sdlEnabled) {
                         int sdlW = CallbackBridge.windowWidth > 0 ? CallbackBridge.windowWidth : Tools.currentDisplayMetrics.widthPixels;
                         int sdlH = CallbackBridge.windowHeight > 0 ? CallbackBridge.windowHeight : Tools.currentDisplayMetrics.heightPixels;
@@ -450,21 +448,6 @@ public class MinecraftGLSurface extends View implements GrabListener {
 
         CallbackBridge.sendUpdateWindowSize(windowWidth, windowHeight);
         EventBus.getDefault().post(new RefreshHotbarEvent());
-    }
-
-    /**
-     * Keeps the refresh rate Minecraft sees at the panel's real rate (and at the requested mode when the
-     * "Highest Refresh Rate" setting asked for one), so a rotation or a mode switch does not leave the game
-     * believing the screen is 60 Hz.
-     */
-    private void syncMonitorRefreshRate() {
-        try {
-            float measured = DisplayRefreshController.getCurrentHz(getContext());
-            float reported = DisplayRefreshController.reportedHz(measured);
-            org.lwjgl.glfw.GLFW.internalChangeMonitorRefreshRate(Math.round(reported));
-        } catch (Throwable t) {
-            Logging.w("MGLSurface", "Could not update the reported refresh rate: " + t);
-        }
     }
 
     /** The game directory whose options.txt MCOptions is editing, for the FPS limit record. */

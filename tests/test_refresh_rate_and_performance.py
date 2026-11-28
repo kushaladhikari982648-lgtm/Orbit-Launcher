@@ -68,7 +68,6 @@ class RefreshRateSettingTests(unittest.TestCase):
         self.assertIn('if (hasFocus) DisplayRefreshController.reapply(this);', activity)
         surface = read('ZalithLauncher/src/main/java/net/kdt/pojavlaunch/MinecraftGLSurface.java')
         self.assertIn('DisplayRefreshController.applySurfaceFrameRate(surface);', surface)
-        self.assertIn('syncMonitorRefreshRate();', surface)
 
     def test_minecraft_is_not_left_thinking_every_screen_is_60hz(self):
         glfw = read('jre_lwjgl3glfw/src/main/java/org/lwjgl/glfw/GLFW.java')
