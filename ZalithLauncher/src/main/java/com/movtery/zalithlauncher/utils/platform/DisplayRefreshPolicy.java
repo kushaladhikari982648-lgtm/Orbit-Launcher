@@ -51,21 +51,21 @@ public final class DisplayRefreshPolicy {
      * @return the fastest mode, or null when the list holds no usable mode
      */
     public static Mode highestRefreshMode(List<Mode> modes, int windowWidth, int windowHeight) {
+        // Prefer the modes that match the window: a faster mode with another geometry is a presentation or
+        // scaled mode, which costs fill rate and often cannot be applied to this window at all.
+        Mode best = fastest(modes, true, windowWidth, windowHeight);
+        if (best != null) return best;
+        // No mode matches (some drivers report the panel in the opposite orientation): use the fastest one.
+        return fastest(modes, false, windowWidth, windowHeight);
+    }
+
+    /** The fastest usable mode, optionally restricted to the modes that match the window geometry. */
+    private static Mode fastest(List<Mode> modes, boolean requireMatchingGeometry, int width, int height) {
         if (modes == null || modes.isEmpty()) return null;
         Mode best = null;
-        boolean geometryMatched = false;
         for (Mode mode : modes) {
             if (mode == null || !(mode.refreshRate >= MIN_REFRESH_HZ)) continue;
-            boolean matchesGeometry = mode.physicalWidth <= 0 || mode.physicalHeight <= 0
-                    || sameGeometry(mode, windowWidth, windowHeight);
-            if (matchesGeometry) geometryMatched = true;
-            if (best == null || mode.refreshRate > best.refreshRate) best = mode;
-        }
-        if (best == null || geometryMatched) return best;
-        // Nothing matched the window geometry: fall back to the fastest mode overall.
-        best = null;
-        for (Mode mode : modes) {
-            if (mode == null || !(mode.refreshRate >= MIN_REFRESH_HZ)) continue;
+            if (requireMatchingGeometry && !sameGeometry(mode, width, height)) continue;
             if (best == null || mode.refreshRate > best.refreshRate) best = mode;
         }
         return best;

@@ -158,49 +158,6 @@ jobs:
           javac --release 8 -d "$RUNNER_TEMP/perf-tests" ZalithLauncher/src/main/java/com/movtery/zalithlauncher/launch/PerformanceProfile.java ZalithLauncher/src/main/java/com/movtery/zalithlauncher/launch/FpsLimitStore.java ZalithLauncher/src/main/java/com/movtery/zalithlauncher/utils/platform/DisplayRefreshPolicy.java tests/java/PerformanceProfileTest.java
           java -cp "$RUNNER_TEMP/perf-tests" PerformanceProfileTest
 
-  BuildGlfwStub:
-    # Compiles jre_lwjgl3glfw and commits the prebuilt jar the APK ships. Gradle itself needs JDK 17; the module
-    # pins its own Java 8 toolchain, like the APK jobs do.
-    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-    runs-on: ubuntu-22.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v7
-      - name: Set up JDK 17
-        uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: '17'
-          cache: gradle
-      - name: Rebuild the committed GLFW stub jar
-        run: |
-          # The APK ships assets/components/lwjgl3/lwjgl-glfw-classes.jar so that first launches work without a
-          # Gradle step. Rebuild it from these sources (which carry the display refresh rate fix) and commit it
-          # only when its bytes changed.
-          set -o pipefail
-          ./gradlew :jre_lwjgl3glfw:jar --no-daemon 2>&1 | tail -80 | tee "$RUNNER_TEMP/gradle.log"
-          JARS="ZalithLauncher/src/main/assets/components/lwjgl3/lwjgl-glfw-classes.jar ZalithLauncher/src/main/assets/components/lwjgl3/lwjgl-glfw-stub.jar"
-          if git diff --quiet -- $JARS; then
-            echo "GLFW stub jar unchanged"
-            exit 0
-          fi
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add $JARS ZalithLauncher/src/main/assets/components/lwjgl3/version
-          git commit -m 'Rebuild the GLFW stub jar (display refresh rate reporting) [skip ci]'
-          git push origin "HEAD:${{ github.ref_name }}"
-      - name: Report stub build failure
-        if: failure()
-        run: |
-          python3 - "$RUNNER_TEMP/gradle.log" <<'PY'
-          import pathlib, sys
-          path = pathlib.Path(sys.argv[1])
-          text = path.read_text(errors='replace') if path.is_file() else 'gradle.log missing'
-          print('::error title=GLFW stub build failed::' +
-                text[-6000:].replace('%', '%25').replace('\r', '').replace('\n', '%0A'))
-          PY
-
   BuildArm32And64Only:
     needs: [CompatibilityChecks, NativeDependencies]
     if: ${{ !startsWith(github.ref, 'refs/tags/') }}

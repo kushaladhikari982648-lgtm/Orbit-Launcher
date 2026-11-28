@@ -77,11 +77,11 @@ class RefreshRateSettingTests(unittest.TestCase):
         self.assertNotIn('mGLFWVideoMode.REFRESHRATE, 60);', glfw)
         launch = read('ZalithLauncher/src/main/java/net/kdt/pojavlaunch/utils/JREUtils.java')
         self.assertIn('"-Dglfwstub.refreshRate="', launch)
-        # The APK ships the committed jar, so CI must rebuild it from these sources.
-        workflow = read('.github/workflows/android.yml')
-        self.assertIn('BuildGlfwStub', workflow)
-        self.assertIn('./gradlew :jre_lwjgl3glfw:jar', workflow)
-        self.assertIn('lwjgl-glfw-classes.jar', workflow)
+        # The classes reach the APK through the Gradle build, not only through the committed prebuilt jar.
+        gradle = read('ZalithLauncher/build.gradle.kts')
+        prebuild = gradle.split('tasks.named("preBuild")')[1].split('}')[0]
+        self.assertIn('dependsOn(":jre_lwjgl3glfw:jar")', prebuild)
+        self.assertIn('dependsOn(":jre_lwjgl3glfw:stubJar")', prebuild)
         self.assertIn('DisplayRefreshPolicy.reportedRefreshRate(', launch)
         tools = read('ZalithLauncher/src/main/java/net/kdt/pojavlaunch/Tools.java')
         self.assertIn('currentDisplayMetricsRefreshHz = activity.getWindowManager()', tools)
