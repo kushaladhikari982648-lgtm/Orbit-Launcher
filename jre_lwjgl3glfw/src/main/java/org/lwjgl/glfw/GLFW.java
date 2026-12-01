@@ -981,6 +981,8 @@ public class GLFW
      * nothing to place.
      */
     public static void glfwSetPreeditCursorRectangle(@NativeType("GLFWwindow *") long window, int x, int y, int w, int h) {
+        // Recorded so glfwGetPreeditCursorRectangle (below) returns what the game set instead of nothing.
+        mPreeditCursorRectangle = new int[]{x, y, w, h};
     }
 
     public static void glfwGetMonitorPos(@NativeType("GLFWmonitor *") long monitor, @Nullable @NativeType("int *") IntBuffer xpos, @Nullable @NativeType("int *") IntBuffer ypos) {
@@ -1518,12 +1520,15 @@ public class GLFW
 
     private static int[] mPreeditCursorRectangle;
 
-    public static void glfwSetPreeditCursorRectangle(@NativeType("GLFWwindow *") long window, int x, int y, int w, int h) {
-        mPreeditCursorRectangle = new int[]{x, y, w, h};
-    }
-
-    public static void glfwGetPreeditCursorRectangle(@NativeType("GLFWwindow *") long window, int x, int y, int w, int h) {
-        mPreeditCursorRectangle = new int[]{x, y, w, h};
+    public static void glfwGetPreeditCursorRectangle(@NativeType("GLFWwindow *") long window,
+            @Nullable @NativeType("int *") IntBuffer x, @Nullable @NativeType("int *") IntBuffer y,
+            @Nullable @NativeType("int *") IntBuffer w, @Nullable @NativeType("int *") IntBuffer h) {
+        int[] rect = mPreeditCursorRectangle;
+        if (rect == null) return;
+        if (x != null && x.remaining() >= 1) x.put(0, rect[0]);
+        if (y != null && y.remaining() >= 1) y.put(0, rect[1]);
+        if (w != null && w.remaining() >= 1) w.put(0, rect[2]);
+        if (h != null && h.remaining() >= 1) h.put(0, rect[3]);
     }
 
     /** The launcher's IME composition text is owned by the Android keyboard; nothing to reset. */
