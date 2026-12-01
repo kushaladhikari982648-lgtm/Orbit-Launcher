@@ -48,7 +48,7 @@ public final class ModernOptionsRepair {
             if (line.startsWith(MAX_FPS + ":")) {
                 foundLimit = true;
                 String value = line.substring(MAX_FPS.length() + 1).trim();
-                int limit = parseLimit(value);
+                int limit = parseFpsValue(value);
                 if (raiseLimit && limit > 0 && limit < UNLIMITED_FPS) {
                     out.add(MAX_FPS + ":" + UNLIMITED_FPS);
                     changed = true;
@@ -71,13 +71,13 @@ public final class ModernOptionsRepair {
         if (content == null) return 0;
         for (String line : content.split("\r?\n")) {
             if (line.startsWith(MAX_FPS + ":")) {
-                return parseLimit(line.substring(MAX_FPS.length() + 1).trim());
+                return parseFpsValue(line.substring(MAX_FPS.length() + 1).trim());
             }
         }
         return 0;
     }
 
-    private static int parseLimit(String raw) {
+    private static int parseFpsValue(String raw) {
         try {
             return Integer.parseInt(raw.trim());
         } catch (NumberFormatException e) {
