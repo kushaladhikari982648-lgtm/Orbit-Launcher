@@ -14,6 +14,7 @@
 #include "ctxbridges/egl_loader.h"
 #include "ctxbridges/osmesa_loader.h"
 #include "ctxbridges/renderer_config.h"
+#include "ctxbridges/window_present.h"
 #include "driver_helper/nsbypass.h"
 
 #ifdef GLES_TEST
@@ -166,7 +167,9 @@ EXTERNAL_API int pojavInit() {
     }
     bool valid = pojav_environ->savedWidth > 0 && pojav_environ->savedHeight > 0;
     if (valid) {
-        ANativeWindow_setBuffersGeometry(window, pojav_environ->savedWidth, pojav_environ->savedHeight, WINDOW_FORMAT_RGBX_8888);
+        /* Native geometry, not the game's render size (window_present.h explains why); the size only has to
+         * be known before the first surface is created. */
+        if (bridge_configure_window(window, WINDOW_FORMAT_RGBX_8888) != 0) valid = false;
     }
     ANativeWindow_release(window);
     return valid ? pojavInitOpenGL() : 0;

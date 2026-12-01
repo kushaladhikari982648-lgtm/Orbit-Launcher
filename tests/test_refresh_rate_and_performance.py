@@ -103,6 +103,22 @@ class PerformanceProfileTests(unittest.TestCase):
         self.assertIn('PerformanceProfile', read('ZalithLauncher/src/main/java/net/kdt/pojavlaunch/utils/JREUtils.java'))
 
     @unittest.skipUnless(shutil.which('javac') and shutil.which('java'), 'JDK required; executed in CI')
+    def test_modern_options_repair_for_sdl_and_vulkan_launches(self):
+        with tempfile.TemporaryDirectory() as out:
+            subprocess.run(['javac', '--release', '8', '-d', out,
+                            str(SRC / 'com/movtery/zalithlauncher/launch/PerformanceProfile.java'),
+                            str(SRC / 'com/movtery/zalithlauncher/launch/ModernOptionsRepair.java'),
+                            str(ROOT / 'tests/java/ModernOptionsRepairTest.java')], check=True)
+            subprocess.run(['java', '-ea', '-cp', out, 'ModernOptionsRepairTest'], check=True, timeout=60)
+
+    def test_26_3_and_vulkan_launches_repair_the_saved_limit(self):
+        launch = read('ZalithLauncher/src/main/java/com/movtery/zalithlauncher/launch/LaunchGame.kt')
+        self.assertIn('if (MinecraftGLSurface.sdlVersion) {', launch)
+        self.assertIn('ModernOptionsRepair.repairGameDir(', launch)
+        # 26.4 Snapshot 1 defaults to Vulkan, so the SDL pass has to run before the runtime starts.
+        self.assertLess(launch.index('ModernOptionsRepair.repairGameDir('), launch.index('launch(activity, account'))
+
+    @unittest.skipUnless(shutil.which('javac') and shutil.which('java'), 'JDK required; executed in CI')
     def test_real_policy_on_both_device_ends(self):
         with tempfile.TemporaryDirectory() as out:
             subprocess.run(['javac', '--release', '8', '-d', out,

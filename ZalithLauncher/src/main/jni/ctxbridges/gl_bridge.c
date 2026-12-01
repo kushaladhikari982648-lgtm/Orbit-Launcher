@@ -12,6 +12,7 @@
 #include "egl_loader.h"
 #include "context_policy.h"
 #include "window_slot.h"
+#include "window_present.h"
 #ifndef GURKHA_BRIDGE_TEST
 #include "../bigcoreaffinity.h"
 #endif
@@ -125,15 +126,9 @@ static bool replace_surface(gl_render_window_t *bundle, bool detached) {
     bundle->window_generation = generation;
     bundle->has_window_generation = true;
     if (next) {
-        int bufW = 0;
-        int bufH = 0;
-#ifndef GURKHA_BRIDGE_TEST
-        if (pojav_environ && pojav_environ->savedWidth > 0 && pojav_environ->savedHeight > 0) {
-            bufW = pojav_environ->savedWidth;
-            bufH = pojav_environ->savedHeight;
-        }
-#endif
-        if (ANativeWindow_setBuffersGeometry(next, bufW, bufH, bundle->format) != 0) {
+        /* Native size, not the game's render size: see window_present.h. Using savedWidth/savedHeight here
+         * queued full-resolution buffers and made eglSwapBuffers block while the player moved. */
+        if (bridge_configure_window(next, bundle->format) != 0) {
             gl_failure("native window geometry", EGL_BAD_NATIVE_WINDOW);
             return false;
         }

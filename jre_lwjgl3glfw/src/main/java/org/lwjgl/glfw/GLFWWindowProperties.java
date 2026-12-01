@@ -12,4 +12,8 @@ public class GLFWWindowProperties {
     public boolean shouldClose, isInitialSizeCalled, isCursorEntered;
     public Map<Integer, Integer> inputModes = new HashMap<>();
     public Map<Integer, Integer> windowAttribs = new HashMap<>();
+    /** glfwSetWindowUserPointer/GetWindowUserPointer storage (GLFW 3.4). */
+    public long userPointer;
+    /** glfwSetWindowOpacity/GetWindowOpacity storage (GLFW 3.4). */
+    public float opacity = 1f;
 }

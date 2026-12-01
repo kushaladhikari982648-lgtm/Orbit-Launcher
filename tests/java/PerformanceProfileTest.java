@@ -32,6 +32,7 @@ public final class PerformanceProfileTest {
         refreshModes();
         fpsLimit();
         jvmPolicy();
+        renderThreadArgs();
         fpsLimitStore();
         System.out.println("PASS: refresh modes, FPS limit, JVM profile for entry-level and high-end devices");
     }
@@ -95,6 +96,14 @@ public final class PerformanceProfileTest {
         check(PerformanceProfile.restoredLimit(200, 120, false, false) == 0, "player changed it afterwards");
         check(PerformanceProfile.restoredLimit(unlimited, 120, false, true) == 0, "setting still on");
         check(PerformanceProfile.restoredLimit(unlimited, 120, true, false) == 0, "V-Sync on: leave it alone");
+    }
+
+    private static void renderThreadArgs() {
+        // The shared memory perf file is what the two flags below avoid; a user's own value always wins.
+        check(has(PerformanceProfile.getRenderThreadJvmArgs(new ArrayList<String>()), "-XX:+PerfDisableSharedMem"),
+                "perf shared memory disabled by default");
+        check(!has(PerformanceProfile.getRenderThreadJvmArgs(Arrays.asList("-XX:-PerfDisableSharedMem")),
+                "-XX:+PerfDisableSharedMem"), "user argument wins");
     }
 
     private static void jvmPolicy() {

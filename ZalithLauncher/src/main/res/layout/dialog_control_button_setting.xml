@@ -324,6 +324,22 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/checkboxAbsoluteFingerTracking" />
 
+        <!-- BACKGROUND IMAGE SECTION (long press to remove) -->
+        <fr.spse.extended_view.ExtendedTextView
+            android:id="@+id/editBackgroundImage_textView"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/_35sdp"
+            android:background="?attr/selectableItemBackground"
+            android:drawableEnd="@drawable/ic_spinner_arrow_right"
+            android:gravity="center_vertical"
+            android:paddingEnd="@dimen/_5sdp"
+            android:text="@string/customctrl_background_image"
+            app:drawableEndIntegerScaling="true"
+            app:drawableEndSize="@dimen/_20sdp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/editBackgroundColor_textView" />
+
 
         <!-- STROKE WIDTH -->
         <TextView
@@ -370,7 +386,7 @@
             app:drawableEndSize="@dimen/_20sdp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/editBackgroundColor_textView" />
+            app:layout_constraintTop_toBottomOf="@+id/editBackgroundImage_textView" />
 
 
         <!-- CORNER RADIUS SECTION -->

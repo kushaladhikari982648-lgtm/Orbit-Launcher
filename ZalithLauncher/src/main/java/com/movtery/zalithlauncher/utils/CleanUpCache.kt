@@ -3,6 +3,7 @@ package com.movtery.zalithlauncher.utils
 import android.content.Context
 import android.widget.Toast
 import com.movtery.zalithlauncher.R
+import com.movtery.zalithlauncher.launch.ShaderCache
 import com.movtery.zalithlauncher.task.Task
 import com.movtery.zalithlauncher.task.TaskExecutors
 import com.movtery.zalithlauncher.utils.file.FileTools
@@ -32,6 +33,12 @@ class CleanUpCache {
                     PathManager.FILE_VERSION_LIST.let {
                         val file = File(it)
                         if (file.exists()) list?.add(file)
+                    }
+
+                    // Shader caches are kept outside DIR_CACHE so that launching does not recompile them;
+                    // deleting them here is the explicit, player-requested version of that purge.
+                    ShaderCache.cacheDirectories().forEach { dir ->
+                        if (dir.exists()) list?.add(dir)
                     }
 
                     list?.let{

@@ -79,6 +79,14 @@ public class Gamepad implements GrabListener, GamepadHandler {
     /* Choreographer with time to compute delta on ticking */
     private final Choreographer mScreenChoreographer;
     private long mLastFrameTime;
+    /**
+     * The per-frame callback is only posted while the right stick actually steers the mouse. Before, it ran for
+     * the rest of the session once a gamepad had been seen, waking the UI thread on every single frame and
+     * competing with the input/rendering path - one of the "FPS drops while I move" sources.
+     */
+    private final Choreographer.FrameCallback mFrameCallback;
+    private boolean mFrameCallbackScheduled;
+    private boolean mMouseSteeringActive;
 
     private final GamepadDataProvider mMapProvider;
 
@@ -90,14 +98,15 @@ public class Gamepad implements GrabListener, GamepadHandler {
         Settings.setDeadzoneScale((float) AllSettings.getDeadZoneScale().getValue() / 100f);
 
         mScreenChoreographer = Choreographer.getInstance();
-        Choreographer.FrameCallback frameCallback = new Choreographer.FrameCallback() {
+        mFrameCallback = new Choreographer.FrameCallback() {
             @Override
             public void doFrame(long frameTimeNanos) {
+                mFrameCallbackScheduled = false;
+                if (!mMouseSteeringActive) return;
                 tick(frameTimeNanos);
-                mScreenChoreographer.postFrameCallback(this);
+                scheduleFrameCallback();
             }
         };
-        mScreenChoreographer.postFrameCallback(frameCallback);
         mLastFrameTime = System.nanoTime();
 
         mLeftJoystick = new GamepadJoystick(AXIS_X, AXIS_Y, inputDevice);
@@ -205,6 +214,25 @@ public class Gamepad implements GrabListener, GamepadHandler {
      * Send the new mouse position, computing the delta
      * @param frameTimeNanos The time to render the frame, used to compute mouse delta
      */
+    /** Posts the mouse-steering frame callback at most once, and only while the stick is deflected. */
+    private void scheduleFrameCallback() {
+        if (mFrameCallbackScheduled || !mMouseSteeringActive) return;
+        mFrameCallbackScheduled = true;
+        mScreenChoreographer.postFrameCallback(mFrameCallback);
+    }
+
+    private void setMouseSteeringActive(boolean active) {
+        if (mMouseSteeringActive == active) return;
+        mMouseSteeringActive = active;
+        if (active) {
+            scheduleFrameCallback();
+        } else if (mFrameCallbackScheduled) {
+            // Stop the loop and drop the queued wake-up as soon as the stick returns to its deadzone.
+            mScreenChoreographer.removeFrameCallback(mFrameCallback);
+            mFrameCallbackScheduled = false;
+        }
+    }
+
     private void tick(long frameTimeNanos){
         //update mouse position
         long newFrameTime = System.nanoTime();
@@ -249,6 +277,8 @@ public class Gamepad implements GrabListener, GamepadHandler {
             mMouseMagnitude = currentJoystick.getMagnitude();
             mMouseAngle = currentJoystick.getAngleRadian();
 
+            // The frame loop is only needed while the stick moves the mouse; a still stick needs no wake-ups.
+            setMouseSteeringActive(mMouseMagnitude > 0.01f);
             tick(System.nanoTime());
             return;
         }
@@ -257,7 +287,7 @@ public class Gamepad implements GrabListener, GamepadHandler {
 
         mMouseMagnitude = currentJoystick.getMagnitude();
         mMouseAngle = currentJoystick.getAngleRadian();
-
+        setMouseSteeringActive(mMouseMagnitude > 0.01f);
     }
 
     private void updateDirectionalJoystick(){

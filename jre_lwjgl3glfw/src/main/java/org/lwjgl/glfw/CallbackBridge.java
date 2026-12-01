@@ -47,5 +47,11 @@ public class CallbackBridge {
     public static native boolean nativeSetInputReady(boolean ready);
     public static native String nativeClipboard(int action, byte[] copy);
     public static native void nativeSetGrabbing(boolean grab);
+    /**
+     * Address of a GL entry point, for the GLFW 3.4 {@code glfwGetProcAddress} of the stub. The native side asks
+     * the current context's driver (libGLESv2.so / the renderer's own library) and falls back to dlsym; 0 means
+     * LWJGL will report the function as unavailable.
+     */
+    public static native long nativeGetGLProcAddress(String name);
 }
 

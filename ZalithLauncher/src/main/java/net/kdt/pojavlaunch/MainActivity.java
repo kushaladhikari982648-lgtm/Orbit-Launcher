@@ -522,6 +522,12 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
 
+        // A custom control's background image was picked in the control editor.
+        if (binding.mainControlLayout != null
+                && binding.mainControlLayout.onBackgroundImagePicked(requestCode, resultCode, data)) {
+            return;
+        }
+
         if (requestCode == 1 && resultCode == Activity.RESULT_OK) {
             try {
                 binding.mainControlLayout.loadLayout((String) null);

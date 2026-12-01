@@ -33,6 +33,7 @@ import com.movtery.zalithlauncher.ui.dialog.KeyboardDialog;
 
 import net.kdt.pojavlaunch.EfficientAndroidLWJGLKeycode;
 import net.kdt.pojavlaunch.colorselector.ColorSelector;
+import net.kdt.pojavlaunch.customcontrols.ControlBackgroundDrawable;
 import net.kdt.pojavlaunch.customcontrols.ControlData;
 import net.kdt.pojavlaunch.customcontrols.ControlDrawerData;
 import net.kdt.pojavlaunch.customcontrols.ControlJoystickData;
@@ -81,7 +82,9 @@ public class EditControlPopup {
     protected TextView[] mKeycodeTextviews = new TextView[4];
     protected SeekBar mStrokeWidthSeekbar, mCornerRadiusSeekbar, mAlphaSeekbar;
     protected TextView mStrokePercentTextView, mCornerRadiusPercentTextView, mAlphaPercentTextView;
-    protected TextView mSelectBackgroundColor, mSelectStrokeColor;
+    protected TextView mSelectBackgroundColor, mSelectStrokeColor, mSelectBackgroundImage;
+    /** Result code used with the editor's Activity for the background image picker. */
+    public static final int REQUEST_BACKGROUND_IMAGE = 0x4742;
     protected ArrayAdapter<String> mAdapter;
     protected List<String> mSpecialArray;
     protected CheckBox mDisplayInGameCheckbox, mDisplayInMenuCheckbox;
@@ -298,6 +301,8 @@ public class EditControlPopup {
         mDisplayInGameCheckbox.setChecked(data.displayInGame);
         mDisplayInMenuCheckbox.setChecked(data.displayInMenu);
 
+        updateBackgroundImageLabel();
+
         for (int i = 0; i < data.keycodes.length; i++) {
             if (data.keycodes[i] < 0) {
                 mKeycodeSpinners[i].setSelection(data.keycodes[i] + mSpecialArray.size());
@@ -405,6 +410,7 @@ public class EditControlPopup {
         mAlphaSeekbar = mScrollView.findViewById(R.id.editButtonOpacity_seekbar);
         mSelectBackgroundColor = mScrollView.findViewById(R.id.editBackgroundColor_textView);
         mSelectStrokeColor = mScrollView.findViewById(R.id.editStrokeColor_textView);
+        mSelectBackgroundImage = mScrollView.findViewById(R.id.editBackgroundImage_textView);
         mStrokePercentTextView = mScrollView.findViewById(R.id.editStrokeWidth_textView_percent);
         mAlphaPercentTextView = mScrollView.findViewById(R.id.editButtonOpacity_textView_percent);
         mCornerRadiusPercentTextView = mScrollView.findViewById(R.id.editCornerRadius_textView_percent);
@@ -610,6 +616,97 @@ public class EditControlPopup {
             });
             appearColor(isAtRight(), mCurrentlyEditedButton.getProperties().bgColor);
         });
+
+        mSelectBackgroundImage.setOnClickListener(v -> pickBackgroundImage());
+        // Long press removes the image and returns to the plain colour.
+        mSelectBackgroundImage.setOnLongClickListener(v -> {
+            ControlData properties = mCurrentlyEditedButton.getProperties();
+            properties.bgImage = null;
+            mCurrentlyEditedButton.setBackground();
+            updateBackgroundImageLabel();
+            return true;
+        });
+    }
+
+    /** Ask the host activity for an image; ControlLayout forwards the result to {@link #onBackgroundImagePicked}. */
+    private void pickBackgroundImage() {
+        if (!(context instanceof android.app.Activity)) return;
+        android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+        intent.setType("image/*");
+        ((android.app.Activity) context).startActivityForResult(intent, REQUEST_BACKGROUND_IMAGE);
+    }
+
+    /**
+     * Copy the picked document next to the layouts and apply it to the control being edited.
+     *
+     * @param uri the document returned by the picker
+     * @param layoutFileName the current layout's file name, used to name the copied image
+     */
+    public void onBackgroundImagePicked(final android.net.Uri uri, String layoutFileName) {
+        if (uri == null || mCurrentlyEditedButton == null) return;
+        final ControlData properties = mCurrentlyEditedButton.getProperties();
+        final java.io.File directory = com.movtery.zalithlauncher.launch.ControlBackgrounds.directory();
+        final String extension = backgroundImageExtension(uri);
+        // Decoding and copying are file I/O; keep them off the UI thread that draws the controls.
+        new Thread(() -> {
+            java.io.File target = null;
+            try {
+                if (!directory.isDirectory() && !directory.mkdirs()) throw new java.io.IOException("cannot create " + directory);
+                int index = Math.abs((properties.dynamicX + ":" + properties.dynamicY).hashCode() % 100000);
+                target = com.movtery.zalithlauncher.launch.ControlBackgrounds.targetFile(layoutFileName, index, extension);
+                com.movtery.zalithlauncher.utils.file.FileTools.copyFileInBackground(context, uri, target);
+                // Fail before storing a path the drawable cannot decode.
+                if (android.graphics.BitmapFactory.decodeFile(target.getAbsolutePath()) == null) {
+                    throw new java.io.IOException("not a decodable image");
+                }
+            } catch (Throwable t) {
+                Logging.e("EditControlPopup", "Background image failed: " + t);
+                target = null;
+            }
+            final java.io.File applied = target;
+            mScrollView.post(() -> {
+                if (applied == null) {
+                    android.widget.Toast.makeText(context, R.string.customctrl_background_image_failed,
+                            android.widget.Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                ControlBackgroundDrawable.evict(applied.getAbsolutePath());
+                properties.bgImage = applied.getAbsolutePath();
+                mCurrentlyEditedButton.setBackground();
+                updateBackgroundImageLabel();
+            });
+        }, "control-background-image").start();
+    }
+
+    private String backgroundImageExtension(android.net.Uri uri) {
+        String type;
+        try {
+            type = context.getContentResolver().getType(uri);
+        } catch (Throwable ignored) {
+            type = null;
+        }
+        if (type == null) return "img";
+        if (type.contains("png")) return "png";
+        if (type.contains("jpeg") || type.contains("jpg")) return "jpg";
+        if (type.contains("webp")) return "webp";
+        return "img";
+    }
+
+    /** Shows the chosen image's file name (or "none") under the background image entry. */
+    private void updateBackgroundImageLabel() {
+        if (mCurrentlyEditedButton == null || mSelectBackgroundImage == null) return;
+        String path = mCurrentlyEditedButton.getProperties().bgImage;
+        if (path == null) {
+            mSelectBackgroundImage.setText(R.string.customctrl_background_image);
+            return;
+        }
+        if (!new java.io.File(path).isFile()) {
+            mSelectBackgroundImage.setText(R.string.customctrl_background_image_missing);
+            return;
+        }
+        // The picked images are named "<layout>-bg<index>.<ext>", so the generated name says nothing useful.
+        mSelectBackgroundImage.setText(R.string.customctrl_background_image_set);
     }
 
     private void updateKeycodeText(int index, int finalI) {

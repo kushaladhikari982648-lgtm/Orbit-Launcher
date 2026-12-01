@@ -7,6 +7,7 @@
 #include <android/log.h>
 #include "osm_bridge.h"
 #include "window_slot.h"
+#include "window_present.h"
 #include "../bigcoreaffinity.h"
 
 static const char* g_LogTag = "GLBridge";
@@ -60,9 +61,14 @@ void osm_swap_surfaces(osm_render_window_t* bundle) {
     bundle->nativeSurface = next;
     bundle->disable_rendering = !next;
     if (next) {
-        int bufW = (pojav_environ && pojav_environ->savedWidth > 0) ? pojav_environ->savedWidth : 0;
-        int bufH = (pojav_environ && pojav_environ->savedHeight > 0) ? pojav_environ->savedHeight : 0;
-        ANativeWindow_setBuffersGeometry(next, bufW, bufH, WINDOW_FORMAT_RGBX_8888);
+        /* Native size rather than the game's render size; see window_present.h. */
+        if (bridge_configure_window(next, WINDOW_FORMAT_RGBX_8888) != 0) {
+            ANativeWindow_release(next);
+            bundle->nativeSurface = NULL;
+            bundle->disable_rendering = true;
+            osm_set_no_render_buffer(&bundle->buffer);
+            return;
+        }
     }
     osm_set_no_render_buffer(&bundle->buffer);
 }

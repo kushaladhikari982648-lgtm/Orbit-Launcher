@@ -149,6 +149,10 @@
     <string name="customctrl_mapping">Mapping</string>
     <string name="customctrl_orientation">Orientation</string>
     <string name="customctrl_background_color">Background Color</string>
+    <string name="customctrl_background_image">Background Image (long press to remove)</string>
+    <string name="customctrl_background_image_set">Background Image: set</string>
+    <string name="customctrl_background_image_missing">Background Image: file missing</string>
+    <string name="customctrl_background_image_failed">That file could not be used as an image</string>
     <string name="customctrl_corner_radius">Corner Radius</string>
     <string name="customctrl_stroke_width">Stroke Width</string>
     <string name="customctrl_stroke_color">Stroke Color</string>

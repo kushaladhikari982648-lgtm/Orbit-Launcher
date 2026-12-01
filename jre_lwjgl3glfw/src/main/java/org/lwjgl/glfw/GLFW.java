@@ -367,6 +367,9 @@ public class GLFW
     /** Init hints. */
     public static final int
     GLFW_JOYSTICK_HAT_BUTTONS  = 0x50001,
+    GLFW_ANGLE_PLATFORM_TYPE   = 0x50002,
+    GLFW_PLATFORM              = 0x50003,
+    GLFW_MANAGE_PREEDIT_CANDIDATE = 0x50004,
     GLFW_COCOA_CHDIR_RESOURCES = 0x51001,
     GLFW_COCOA_MENUBAR         = 0x51002;
 
@@ -1105,12 +1108,13 @@ public class GLFW
     }
 
     public static long glfwGetTimerValue() {
-        return System.currentTimeMillis();
+        // Nanoseconds, like glfwGetTimerFrequency below: the two were seconds-with-millisecond-precision and
+        // an arbitrary 60 Hz, so anything computing elapsed = value / frequency got a meaningless number.
+        return System.nanoTime();
     }
 
     public static long glfwGetTimerFrequency() {
-        // FIXME set correct value!!
-        return 60;
+        return 1_000_000_000L;
     }
 
     // GLFW Window functions
@@ -1346,17 +1350,40 @@ public class GLFW
 
     public static void glfwWaitEvents() {}
 
+    /**
+     * Minecraft 26.x uses this as its frame limiter: once per frame it asks to wait for the remaining slice.
+     * The redirect used to be a no-op, so the render thread spun at full speed and every other thread on the
+     * device competed with it; that is a large part of the "high FPS idle, stutter as soon as anything moves"
+     * report. Sleeping here lets the CPU idle between frames and gives the game thread its slice back.
+     * <p>
+     * Split sleep: most of the wait is a normal sleep (any thread can interrupt it), the last ~2 ms are spent
+     * in short yields so a resize/input event is noticed within a frame instead of after the full timeout.
+     */
     public static void glfwWaitEventsTimeout(double timeout) {
-        // Boardwalk: this isn't how you do a frame limiter, but oh well
-        // System.out.println("Frame limiter");
-    /*
-        try {
-            Thread.sleep((long)(timeout * 1000));
-        } catch (InterruptedException ie) {
+        // GLFW's contract: process the events that are already queued, then return. The launcher delivers input
+        // from its own thread, so there is nothing to wait for beyond the frame-limit sleep below.
+        glfwPollEvents();
+        if (timeout <= 0 || !isFrameLimiterTimingEnabled()) return;
+        long nanos = (long) (timeout * 1_000_000_000.0);
+        long deadline = System.nanoTime() + nanos;
+        long coarse = nanos - 2_000_000L;
+        if (coarse > 0) {
+            try {
+                Thread.sleep(coarse / 1_000_000L, (int) (coarse % 1_000_000L));
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+                return;
+            }
         }
-    */
-        // System.out.println("Out of the frame limiter");
+        while (System.nanoTime() < deadline) {
+            Thread.yield();
+        }
+    }
 
+    /** The frame limiter can be disabled for measuring the unthrottled frame rate (launcher diagnostics). */
+    private static boolean isFrameLimiterTimingEnabled() {
+        String disabled = System.getenv("POJAV_DISABLE_FRAME_LIMITER");
+        return disabled == null || !disabled.equals("1");
     }
 
     public static void glfwPostEmptyEvent() {}
@@ -1425,6 +1452,99 @@ public class GLFW
     public static long glfwCreateStandardCursor(int shape) {
         return 4L;
     }
+
+    /* --- GLFW 3.4 entry points Java 25 Minecraft versions (26.1/26.2) link against. Missing here, they were
+       NoSuchMethodError at the first call instead of a no-op. Values live in GLFWWindowProperties. --- */
+
+    public static void glfwSetWindowUserPointer(@NativeType("GLFWwindow *") long window, @NativeType("void *") long pointer) {
+        internalGetWindow(window).userPointer = pointer;
+    }
+
+    @NativeType("void *")
+    public static long glfwGetWindowUserPointer(@NativeType("GLFWwindow *") long window) {
+        return internalGetWindow(window).userPointer;
+    }
+
+    private static long mMonitorUserPointer;
+
+    public static void glfwSetMonitorUserPointer(@NativeType("GLFWmonitor *") long monitor, @NativeType("void *") long pointer) {
+        mMonitorUserPointer = pointer;
+    }
+
+    @NativeType("void *")
+    public static long glfwGetMonitorUserPointer(@NativeType("GLFWmonitor *") long monitor) {
+        return mMonitorUserPointer;
+    }
+
+    /** Iconifying in a fullscreen Android game means going to the background; nothing to do here. */
+    public static void glfwIconifyWindow(@NativeType("GLFWwindow *") long window) {
+        if (window == 0L) throw new IllegalStateException("glfwIconifyWindow: null window");
+    }
+
+    public static void glfwSetWindowOpacity(@NativeType("GLFWwindow *") long window, float opacity) {
+        internalGetWindow(window).opacity = opacity;
+    }
+
+    public static float glfwGetWindowOpacity(@NativeType("GLFWwindow *") long window) {
+        return internalGetWindow(window).opacity;
+    }
+
+    /** The Android surface is fixed to the screen: the aspect ratio is already correct. */
+    public static void glfwSetWindowAspectRatio(@NativeType("GLFWwindow *") long window, int numer, int denom) {
+    }
+
+    /** Gamma is controlled by the panel; GLFW's software ramp setup cannot be reproduced here. */
+    public static void glfwSetGamma(@NativeType("GLFWmonitor *") long monitor, float gamma) {
+    }
+
+    /**
+     * GL function lookup. The real GLFW forwards to the current context, and on Android that is the vendor's
+     * libGLESv2.so; dlsym is only reached for the few names the driver does not export directly.
+     */
+    @NativeType("GLFWglproc")
+    public static long glfwGetProcAddress(@NativeType("char const *") CharSequence procname) {
+        return procname == null ? 0L : CallbackBridge.nativeGetGLProcAddress(procname.toString());
+    }
+
+    @NativeType("GLFWglproc")
+    public static long glfwGetProcAddress(@NativeType("char const *") java.nio.ByteBuffer procname) {
+        if (procname == null) return 0L;
+        int end = procname.position();
+        while (end < procname.limit() && procname.get(end) != 0) end++;
+        byte[] bytes = new byte[end - procname.position()];
+        for (int i = 0; i < bytes.length; i++) bytes[i] = procname.get(procname.position() + i);
+        return CallbackBridge.nativeGetGLProcAddress(new String(bytes, java.nio.charset.StandardCharsets.US_ASCII));
+    }
+
+    private static int[] mPreeditCursorRectangle;
+
+    public static void glfwSetPreeditCursorRectangle(@NativeType("GLFWwindow *") long window, int x, int y, int w, int h) {
+        mPreeditCursorRectangle = new int[]{x, y, w, h};
+    }
+
+    public static void glfwGetPreeditCursorRectangle(@NativeType("GLFWwindow *") long window, int x, int y, int w, int h) {
+        mPreeditCursorRectangle = new int[]{x, y, w, h};
+    }
+
+    /** The launcher's IME composition text is owned by the Android keyboard; nothing to reset. */
+    public static void glfwResetPreeditText(@NativeType("GLFWwindow *") long window) {
+    }
+
+    /** Candidates are shown by the Android IME itself, never by the game. */
+    @NativeType("unsigned int *")
+    public static IntBuffer glfwGetPreeditCandidate(@NativeType("GLFWwindow *") long window, int index) {
+        return null;
+    }
+
+    /**
+     * GLFW 3.4's custom allocator hook. LWJGL only calls this to replace its own malloc/free; the stub's
+     * allocator is the JVM's, so the requested callbacks are recorded and ignored.
+     */
+    public static void glfwInitAllocator(@NativeType("GLFWallocator const *") @Nullable GLFWAllocator allocator) {
+        mAllocator = allocator;
+    }
+
+    private static GLFWAllocator mAllocator;
     public static void glfwDestroyCursor(@NativeType("GLFWcursor *") long cursor) {}
     public static void glfwSetCursor(@NativeType("GLFWwindow *") long window, @NativeType("GLFWcursor *") long cursor) {}
 
@@ -1472,6 +1592,11 @@ public class GLFW
     }
     public static ByteBuffer glfwGetjoystickHats(int jid) {
         return null;
+    }
+
+    /** Same data as the legacy lower-case name, which GLFW 3.4 removed from the Java binding. */
+    public static ByteBuffer glfwGetJoystickHats(int jid) {
+        return glfwGetjoystickHats(jid);
     }
     public static boolean glfwJoystickIsGamepad(int jid) {
         if(jid == 0) return true;

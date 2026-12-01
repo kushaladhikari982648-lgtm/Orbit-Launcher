@@ -5,4 +5,6 @@ typedef struct ANativeWindow { atomic_int refs; int id; } ANativeWindow;
 void ANativeWindow_acquire(ANativeWindow *window);
 void ANativeWindow_release(ANativeWindow *window);
 int ANativeWindow_setBuffersGeometry(ANativeWindow *, int, int, int);
+int ANativeWindow_getWidth(ANativeWindow *);
+int ANativeWindow_getHeight(ANativeWindow *);
 #endif

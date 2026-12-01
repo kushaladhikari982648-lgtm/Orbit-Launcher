@@ -513,6 +513,19 @@ public class ControlLayout extends FrameLayout {
 		infoDialog.show();
 	}
 
+	/**
+	 * Forward the editor's background-image picker result to the popup, which copies the file next to this
+	 * layout and applies it to the control being edited.
+	 *
+	 * @return true when the request was ours
+	 */
+	public boolean onBackgroundImagePicked(int requestCode, int resultCode, android.content.Intent data) {
+		if (requestCode != EditControlPopup.REQUEST_BACKGROUND_IMAGE) return false;
+		if (resultCode != android.app.Activity.RESULT_OK || data == null || data.getData() == null) return true;
+		if (mControlPopup != null) mControlPopup.onBackgroundImagePicked(data.getData(), mLayoutFileName);
+		return true;
+	}
+
 	public void openSaveDialog() {
 		saveDialog(getContext().getString(R.string.generic_save), null);
 	}

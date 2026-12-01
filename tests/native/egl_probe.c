@@ -27,7 +27,16 @@ int __android_log_print(int p, const char *tag, const char *fmt, ...) {
 }
 void ANativeWindow_acquire(ANativeWindow *w) { assert(w && atomic_fetch_add(&w->refs,1)>=0); }
 void ANativeWindow_release(ANativeWindow *w) { assert(w && atomic_fetch_sub(&w->refs,1)>0); }
-int ANativeWindow_setBuffersGeometry(ANativeWindow *w,int x,int y,int f) { (void)x;(void)y;(void)f; assert(w && w->refs>0); return 0; }
+/* The probe window reports the size the launcher gave the surface; the helper must reuse it (a mismatched
+ * geometry was what stalled the swap on a rotated/resumed surface). */
+int ANativeWindow_getWidth(ANativeWindow *w) { assert(w && w->refs>0); return 720; }
+int ANativeWindow_getHeight(ANativeWindow *w) { assert(w && w->refs>0); return 1280; }
+int ANativeWindow_setBuffersGeometry(ANativeWindow *w,int x,int y,int f) {
+    assert(w && w->refs>0); (void)f;
+    /* 0,0 is only allowed before the window reports a size: here it always does. */
+    assert((x == 720 && y == 1280) || (x == 0 && y == 0));
+    return 0;
+}
 /* window_slot.c pokes the BufferQueue swap interval on publish; the real
  * implementation lives in swap_interval_no_egl.c, which is not linked here. */
 void setNativeWindowSwapIntervalForced(ANativeWindow *w, int interval) { (void)w; (void)interval; }

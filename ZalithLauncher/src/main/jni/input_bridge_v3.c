@@ -17,6 +17,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdatomic.h>
+#include <stdint.h>
 #include <math.h>
 
 #include "log.h"
@@ -604,6 +605,38 @@ JNIEXPORT jboolean JNICALL JavaCritical_org_lwjgl_glfw_CallbackBridge_nativeSetI
 
 JNIEXPORT jboolean JNICALL Java_org_lwjgl_glfw_CallbackBridge_nativeSetInputReady(__attribute__((unused)) JNIEnv* env, __attribute__((unused)) jclass clazz, jboolean inputReady) {
     return JavaCritical_org_lwjgl_glfw_CallbackBridge_nativeSetInputReady(inputReady);
+}
+
+/*
+ * GLFW 3.4 glfwGetProcAddress for the GLFW stub (26.1/26.2 use LWJGL 3.4.1 with that stub). The real GLFW asks
+ * the window's context; here the context belongs to the vendor driver or to the selected renderer library, so
+ * both are searched, then the process image. Return 0 when unsupported, which LWJGL turns into a clear
+ * "function is not available" instead of a null pointer.
+ */
+JNIEXPORT jlong JNICALL Java_org_lwjgl_glfw_CallbackBridge_nativeGetGLProcAddress(
+        JNIEnv *env, __attribute__((unused)) jclass clazz, jstring name) {
+    if (name == NULL) return 0;
+    const char *procname = (*env)->GetStringUTFChars(env, name, NULL);
+    if (procname == NULL) return 0;
+    void *address = NULL;
+    /* The driver first: it owns the current context. */
+    void *driver = dlopen("libGLESv2.so", RTLD_NOW | RTLD_LOCAL);
+    if (driver != NULL) {
+        address = dlsym(driver, procname);
+    }
+    if (address == NULL) {
+        const char *rendererLib = getenv("POJAVEXEC_EGL");
+        if (rendererLib != NULL) {
+            void *renderer = dlopen(rendererLib, RTLD_NOW | RTLD_LOCAL);
+            if (renderer != NULL) address = dlsym(renderer, procname);
+        }
+    }
+    if (address == NULL) {
+        /* Already-loaded images and, for the launcher, the process's own symbols. */
+        address = dlsym(RTLD_DEFAULT, procname);
+    }
+    (*env)->ReleaseStringUTFChars(env, name, procname);
+    return (jlong) (uintptr_t) address;
 }
 
 JNIEXPORT void JNICALL Java_org_lwjgl_glfw_CallbackBridge_nativeSetGrabbing(__attribute__((unused)) JNIEnv* env, __attribute__((unused)) jclass clazz, jboolean grabbing) {

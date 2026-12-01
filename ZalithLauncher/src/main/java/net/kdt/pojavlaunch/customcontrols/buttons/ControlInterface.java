@@ -109,17 +109,49 @@ public interface ControlInterface extends View.OnLongClickListener, GrabListener
     }
 
     /**
-     * Apply the background according to properties
+     * Apply the background according to properties. A control with a background image gets a
+     * {@link ControlBackgroundDrawable} (image, colour tint and stroke in one pass), everything else the plain
+     * {@link GradientDrawable}; the drawable is reused across calls so re-layout does not allocate.
      */
     default void setBackground() {
-        GradientDrawable gd = getControlView().getBackground() instanceof GradientDrawable
-                ? (GradientDrawable) getControlView().getBackground()
-                : new GradientDrawable();
-        gd.setColor(getProperties().bgColor);
-        gd.setStroke((int) Tools.dpToPx(getProperties().strokeWidth * (getControlLayoutParent().getLayoutScale()/100f)), getProperties().strokeColor);
-        gd.setCornerRadius(computeCornerRadius(getProperties().cornerRadius));
+        View view = getControlView();
+        ControlData properties = getProperties();
+        boolean hasImage = properties.hasBackgroundImage();
+        android.graphics.drawable.Drawable current = view.getBackground();
 
-        getControlView().setBackground(gd);
+        if (hasImage) {
+            ControlBackgroundDrawable drawable = current instanceof ControlBackgroundDrawable
+                    ? (ControlBackgroundDrawable) current
+                    : new ControlBackgroundDrawable();
+            drawable.setImageBitmap(ControlBackgroundDrawable.loadBitmap(properties.bgImage));
+            drawable.setTint(properties.bgColor);
+            drawable.setStroke(properties.strokeColor, strokeWidthPx());
+            drawable.setCornerRadius(computeCornerRadius(properties.cornerRadius));
+            if (current != drawable) view.setBackground(drawable);
+            else drawable.invalidateSelf();
+            return;
+        }
+
+        if (current instanceof ControlBackgroundDrawable) {
+            // The image was removed: go back to the plain gradient.
+            view.setBackground(null);
+            current = null;
+        }
+        GradientDrawable gd = current instanceof GradientDrawable
+                ? (GradientDrawable) current
+                : new GradientDrawable();
+        gd.setColor(properties.bgColor);
+        gd.setStroke((int) strokeWidthPx(), properties.strokeColor);
+        gd.setCornerRadius(computeCornerRadius(properties.cornerRadius));
+
+        if (view.getBackground() != gd) view.setBackground(gd);
+    }
+
+    /** The control's stroke width in px, scaled like the view it is drawn on. */
+    default float strokeWidthPx() {
+        ControlLayout layout = getControlLayoutParent();
+        float scale = layout == null ? 1f : layout.getLayoutScale() / 100f;
+        return Tools.dpToPx(getProperties().strokeWidth * scale);
     }
 
     /**
@@ -387,15 +419,25 @@ public interface ControlInterface extends View.OnLongClickListener, GrabListener
     }
 
     default void injectLayoutParamBehavior() {
-        getControlView().addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
-            getProperties().setWidth(right - left);
-            getProperties().setHeight(bottom - top);
-            setBackground();
+        View.OnLayoutChangeListener listener = new View.OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View v, int left, int top, int right, int bottom,
+                                       int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                boolean sizeChanged = right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop;
+                getProperties().setWidth(right - left);
+                getProperties().setHeight(bottom - top);
+                // Dragging a control moves it without resizing it: only a real size change needs a new
+                // background (and only that path recalculates the dynamic position), so dragging no longer
+                // rebuilds drawables and re-applies X/Y every frame.
+                if (!sizeChanged) return;
+                setBackground();
 
-            // Re-calculate position
-            getControlView().setX(getControlView().getX());
-            getControlView().setY(getControlView().getY());
-        });
+                // Re-calculate position
+                getControlView().setX(getControlView().getX());
+                getControlView().setY(getControlView().getY());
+            }
+        };
+        getControlView().addOnLayoutChangeListener(listener);
     }
 
     @Override

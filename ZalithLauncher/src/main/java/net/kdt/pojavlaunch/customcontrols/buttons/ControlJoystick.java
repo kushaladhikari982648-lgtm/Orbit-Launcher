@@ -15,6 +15,7 @@ import android.view.View;
 
 import net.kdt.pojavlaunch.LwjglGlfwKeycode;
 import net.kdt.pojavlaunch.Tools;
+import net.kdt.pojavlaunch.customcontrols.ControlBackgroundDrawable;
 import net.kdt.pojavlaunch.customcontrols.ControlData;
 import net.kdt.pojavlaunch.customcontrols.ControlJoystickData;
 import net.kdt.pojavlaunch.customcontrols.ControlLayout;
@@ -115,9 +116,24 @@ public class ControlJoystick extends JoystickView implements ControlInterface {
 
     @Override
     public void setBackground() {
-        setBorderWidth((int) Tools.dpToPx(getProperties().strokeWidth * (getControlLayoutParent().getLayoutScale()/100f)));
+        setBorderWidth((int) strokeWidthPx());
         setBorderColor(getProperties().strokeColor);
-        setBackgroundColor(getProperties().bgColor);
+        if (getProperties().hasBackgroundImage()) {
+            // JoystickView paints the knob itself; a colour underneath would hide the image, so clear it.
+            setBackgroundColor(android.graphics.Color.TRANSPARENT);
+            ControlBackgroundDrawable drawable = getBackground() instanceof ControlBackgroundDrawable
+                    ? (ControlBackgroundDrawable) getBackground()
+                    : new ControlBackgroundDrawable();
+            drawable.setImageBitmap(ControlBackgroundDrawable.loadBitmap(getProperties().bgImage));
+            drawable.setTint(getProperties().bgColor);
+            drawable.setStroke(getProperties().strokeColor, strokeWidthPx());
+            drawable.setCornerRadius(computeCornerRadius(getProperties().cornerRadius));
+            if (getBackground() != drawable) setBackground(drawable);
+            else drawable.invalidateSelf();
+        } else {
+            if (getBackground() instanceof ControlBackgroundDrawable) setBackground(null);
+            setBackgroundColor(getProperties().bgColor);
+        }
     }
 
     @Override

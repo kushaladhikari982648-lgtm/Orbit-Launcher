@@ -64,6 +64,11 @@ public class ControlData {
     public int[] keycodes;      //Should store up to 4 keys
     public float opacity;       //Alpha value from 0 to 1;
     public int bgColor;
+    /**
+     * Absolute path of a player-chosen background image drawn under {@link #bgColor}, or null for none.
+     * Serialized with the layout like every other field; a missing file falls back to the colour.
+     */
+    public String bgImage;
     public int strokeColor;
     public float strokeWidth;     // Dp instead of % now
     public float cornerRadius;  //0-100%
@@ -127,6 +132,7 @@ public class ControlData {
         this.isToggle = isToggle;
         this.opacity = opacity;
         this.bgColor = bgColor;
+        this.bgImage = null;
         this.strokeColor = strokeColor;
         this.strokeWidth = strokeWidth;
         this.cornerRadius = cornerRadius;
@@ -156,6 +162,13 @@ public class ControlData {
                 controlData.isSwipeable,
                 controlData.passThruEnabled
         );
+        // Not part of the positional constructor: keeping it explicit avoids changing every existing call.
+        this.bgImage = controlData.bgImage;
+    }
+
+    /** True when this control has a background image that still exists on disk. */
+    public boolean hasBackgroundImage() {
+        return bgImage != null && !bgImage.isEmpty() && new java.io.File(bgImage).isFile();
     }
 
     public static ControlData[] getSpecialButtons(Context context) {

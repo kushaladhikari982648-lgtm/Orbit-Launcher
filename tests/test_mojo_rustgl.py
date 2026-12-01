@@ -87,7 +87,9 @@ class MojoRustGLTests(unittest.TestCase):
 
         gl_bridge = (ROOT / 'ZalithLauncher/src/main/jni/ctxbridges/gl_bridge.c').read_text()
         self.assertIn('bigcore_set_affinity();', gl_bridge)
-        self.assertIn('ANativeWindow_setBuffersGeometry(next, bufW, bufH, bundle->format)', gl_bridge)
+        # The native window keeps its own size; the game's render size only scales through EGL. Pushing
+        # savedWidth/savedHeight into the BufferQueue was the movement-time stall (see window_present.h).
+        self.assertIn('bridge_configure_window(next, bundle->format)', gl_bridge)
 
         window_slot = (ROOT / 'ZalithLauncher/src/main/jni/ctxbridges/window_slot.c').read_text()
         self.assertIn('_Atomic uint64_t generation;', window_slot)

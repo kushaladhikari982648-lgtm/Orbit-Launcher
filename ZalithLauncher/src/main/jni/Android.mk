@@ -22,6 +22,7 @@ LOCAL_SRC_FILES := \
     egl_bridge.c \
     ctxbridges/br_loader.c \
     ctxbridges/window_slot.c \
+    ctxbridges/window_present.c \
     ctxbridges/gl_bridge.c \
     ctxbridges/osm_bridge.c \
     ctxbridges/egl_loader.c \

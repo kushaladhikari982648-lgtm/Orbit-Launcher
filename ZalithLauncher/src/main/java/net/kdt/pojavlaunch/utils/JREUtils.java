@@ -311,7 +311,16 @@ public final class JREUtils {
 
         if (!rendererId.startsWith("opengles")) {
             envMap.put("MESA_LOADER_DRIVER_OVERRIDE", "zink");
-            envMap.put("MESA_GLSL_CACHE_DIR", PathManager.DIR_CACHE.getAbsolutePath());
+            // Under DIR_GAME_HOME, not cacheDir: CleanUpCache wipes cacheDir's children, and every wipe costs a
+            // full shader recompile (multi-second hitches on the first movement/chunk load of the next launch).
+            File shaderCacheDir = com.movtery.zalithlauncher.launch.ShaderCache.directory();
+            shaderCacheDir.mkdirs();
+            envMap.put("MESA_GLSL_CACHE_DIR", shaderCacheDir.getAbsolutePath());
+            envMap.put("MESA_SHADER_CACHE_DIR", shaderCacheDir.getAbsolutePath());
+            envMap.put("MESA_SHADER_CACHE_MAX_SIZE", "256M");
+            envMap.put("MESA_GLSL_CACHE_DISABLE", "false");
+            // Zink's GLSL-to-SPIR-V output is stable across launches; keep the compiled pipelines too.
+            envMap.put("MESA_SHADER_CACHE_DISABLE", "false");
             envMap.put("force_glsl_extensions_warn", "true");
             envMap.put("allow_higher_compat_version", "true");
             envMap.put("allow_glsl_extension_directive_midshader", "true");
@@ -557,6 +566,13 @@ public final class JREUtils {
             Logger.appendToLog("Info: performance profile, adding: " + String.join(" ", performanceArgs));
         }
         userArgs.addAll(performanceArgs);
+
+        // Options that keep other threads from stealing the render thread's time, see PerformanceProfile
+        List<String> renderArgs = PerformanceProfile.getRenderThreadJvmArgs(userArgs);
+        if (!renderArgs.isEmpty()) {
+            Logger.appendToLog("Info: render thread profile, adding: " + String.join(" ", renderArgs));
+        }
+        userArgs.addAll(renderArgs);
 
         if (gameVersion == null) {
             // Installer callers still supply a complete command; prepend their legacy properties.

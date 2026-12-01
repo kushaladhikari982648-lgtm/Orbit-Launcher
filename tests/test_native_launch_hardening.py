@@ -19,7 +19,7 @@ class NativeLaunchHardeningTests(unittest.TestCase):
             subprocess.run(['cc','-std=gnu11','-Wall','-Wextra','-Werror','-Wno-unused-function',
                 '-DGURKHA_BRIDGE_TEST','-Ddlopen=test_dlopen','-Ddlclose=test_dlclose','-Ddlerror=test_dlerror',
                 '-I'+str(ROOT/'tests/native/stubs'),'-I'+str(JNI),str(ROOT/'tests/native/egl_probe.c'),
-                *[str(JNI/'ctxbridges'/name) for name in ('egl_loader.c','gl_bridge.c','window_slot.c')],
+                *[str(JNI/'ctxbridges'/name) for name in ('egl_loader.c','gl_bridge.c','window_slot.c','window_present.c')],
                 '-pthread','-o',executable],check=True)
             for mode in ('missing-provider','missing-symbol','invalid-es','bind-failure','no-config',
                          'context-failure','current-failure','lost-context','lifecycle'):

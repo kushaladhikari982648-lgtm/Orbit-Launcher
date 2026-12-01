@@ -88,6 +88,26 @@ public final class PerformanceProfile {
         return args;
     }
 
+    /**
+     * Extra JVM arguments that shorten the pauses other threads cause on the render thread, rather than changing
+     * the heap or the collector:
+     * - <b>PerfDisableSharedMem</b>: the JVM otherwise memory-maps the hsperfdata file and faults it in on writes
+     *   from every thread; on Android that file is on /data, so a fault can block a frame. The only cost is that
+     *   attach-based profilers see no counters, which this launcher does not use.
+     * Nothing here changes the heap size or the collector, and a user argument with the same option name wins.
+     *
+     * @param userArgs the user's Java arguments, which keep precedence
+     * @return extra arguments, in the order they should be appended
+     */
+    public static List<String> getRenderThreadJvmArgs(List<String> userArgs) {
+        List<String> args = new ArrayList<>();
+        List<String> user = userArgs == null ? new ArrayList<String>() : userArgs;
+        if (!userSet(user, "PerfDisableSharedMem")) {
+            args.add("-XX:+PerfDisableSharedMem");
+        }
+        return args;
+    }
+
     /** Minecraft's FPS slider maximum, which the game's video settings label "Unlimited". */
     public static final int MINECRAFT_UNLIMITED_FPS = 260;
 
