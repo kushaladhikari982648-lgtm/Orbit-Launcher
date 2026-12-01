@@ -133,7 +133,7 @@ class LaunchGame {
             // frame limit the game saved itself (60 FPS with V-Sync, or a panel rate) is repaired here.
             if (MinecraftGLSurface.sdlVersion) {
                 ModernOptionsFiles.repairGameDir(
-                    minecraftVersion.getGameDir(), AllSettings.forceVsync.value)
+                    minecraftVersion.getGameDir(), AllSettings.forceVsync.getValue())
             }
 
             var account = AccountsManager.currentAccount!!
