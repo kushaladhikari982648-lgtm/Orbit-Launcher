@@ -111,10 +111,12 @@ class PerformanceProfileTests(unittest.TestCase):
                             str(ROOT / 'tests/java/ModernOptionsRepairTest.java')],
                             capture_output=True, text=True)
             # Surface the compiler's own message: the CI annotation only shows this assertion otherwise.
-            self.assertEqual(0, compiled.returncode, 'javac failed:\n' + compiled.stderr)
+            self.assertEqual(0, compiled.returncode,
+                             'javac failed: ' + compiled.stdout.replace('\n', ' | ') + ' / ' +
+                             compiled.stderr.replace('\n', ' | '))
             run = subprocess.run(['java', '-ea', '-cp', out, 'ModernOptionsRepairTest'],
                                  capture_output=True, text=True, timeout=60)
-            self.assertEqual(0, run.returncode, run.stdout + run.stderr)
+            self.assertEqual(0, run.returncode, run.stdout.replace('\n', ' | ') + run.stderr.replace('\n', ' | '))
 
     def test_26_3_and_vulkan_launches_repair_the_saved_limit(self):
         launch = read('ZalithLauncher/src/main/java/com/movtery/zalithlauncher/launch/LaunchGame.kt')
