@@ -65,7 +65,8 @@ that hurt frames and stability:
 ### 5. 26.3 / 26.4-snapshot-7 (SDL3) option repair
 The FPS-limit repair in `MinecraftGLSurface.realStart()` only ran on the GLFW path, so SDL3 launches (26.3,
 26.4-snapshot-7) kept whatever the game had saved - including the `maxFps:60` Minecraft writes when it enables
-V-Sync. New `launch/ModernOptionsRepair.java` (pure string policy, unit tested) lifts a too-low limit to
+V-Sync. New `launch/ModernOptionsRepair.java` (pure string policy, unit tested) and its file side
+`launch/ModernOptionsFiles.java` lift a too-low limit to
 Minecraft's "Unlimited" (260) in `options.txt` for SDL launches, preserves CRLF/unknown keys, is idempotent, and
 leaves everything alone when Force V-Sync is on. `LaunchGame` runs it before the JVM starts.
 

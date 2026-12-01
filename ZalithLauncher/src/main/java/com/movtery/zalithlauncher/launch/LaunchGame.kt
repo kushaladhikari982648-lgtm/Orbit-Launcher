@@ -132,8 +132,8 @@ class LaunchGame {
             // 26.3+ (SDL3) and the Vulkan backend never go through MinecraftGLSurface's GLFW option pass, so a
             // frame limit the game saved itself (60 FPS with V-Sync, or a panel rate) is repaired here.
             if (MinecraftGLSurface.sdlVersion) {
-                ModernOptionsRepair.repairGameDir(
-                    minecraftVersion.getGameDir(), AllSettings.forceVsync.value, true)
+                ModernOptionsFiles.repairGameDir(
+                    minecraftVersion.getGameDir(), AllSettings.forceVsync.value)
             }
 
             var account = AccountsManager.currentAccount!!

@@ -1,10 +1,6 @@
 package com.movtery.zalithlauncher.launch;
 
-import net.kdt.pojavlaunch.Tools;
-import com.movtery.zalithlauncher.feature.MCOptions;
-import com.movtery.zalithlauncher.feature.log.Logging;
 
-import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -29,7 +25,8 @@ public final class ModernOptionsRepair {
     private ModernOptionsRepair() {}
 
     /** The key Minecraft uses for its frame limit. */
-    static final String MAX_FPS = "maxFps";
+    public static final String MAX_FPS_KEY = "maxFps";
+    static final String MAX_FPS = MAX_FPS_KEY;
     /** Minecraft's slider maximum, which the game labels "Unlimited". */
     static final int UNLIMITED_FPS = PerformanceProfile.MINECRAFT_UNLIMITED_FPS;
     /** True V-Sync never runs faster than the panel; a limit at or above this is left alone. */
@@ -85,40 +82,6 @@ public final class ModernOptionsRepair {
             return Integer.parseInt(raw.trim());
         } catch (NumberFormatException e) {
             return 0;
-        }
-    }
-
-    /**
-     * Applies {@link #repair} to a game directory's options.txt.
-     *
-     * @param gameDir           the version's game directory (may be null)
-     * @param forceVsync        the launcher's Force V-Sync setting; when on, the game's own limit is kept
-     * @param writeToDisk       write the repaired content (the in-memory MCOptions copy is synced by the caller)
-     * @return the repaired content, or null when the file does not exist and nothing was written
-     */
-    public static String repairGameDir(File gameDir, boolean forceVsync, boolean writeToDisk) {
-        if (gameDir == null) return null;
-        File options = new File(gameDir, "options.txt");
-        if (!options.isFile()) return null;
-        try {
-            String content = Tools.read(options.getAbsolutePath());
-            String repaired = repair(content, !forceVsync);
-            if (writeToDisk && !repaired.equals(content)) {
-                Tools.write(options.getAbsolutePath(), repaired);
-                // The running launcher keeps its own copy of options.txt; without this the game would be
-                // started with the limit it was about to be given, not the repaired one.
-                try {
-                    if (MCOptions.INSTANCE.isInitialized()) {
-                        MCOptions.INSTANCE.set(MAX_FPS, String.valueOf(parseLimit(repaired)));
-                    }
-                } catch (Throwable ignored) {
-                }
-                Logging.i("ModernOptions", "Frame limit in " + options.getName() + " set to " +
-                        parseLimit(repaired) + " (was " + parseLimit(content) + ")");
-            }
-            return repaired;
-        } catch (Throwable t) {
-            return null;
         }
     }
 }
