@@ -254,7 +254,10 @@ jobs:
 
   PublishPreRelease103:
     needs: [BuildArm32And64Only, CompatibilityChecks]
-    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+    # Only from the repository's default branch, or from a tag. This is the workflow's only
+    # publishing job and it used to run for every branch push, so a feature branch silently
+    # republished preview-v<version> and <version> with whatever that branch built.
+    if: ${{ startsWith(github.ref, 'refs/tags/') || github.ref_name == github.event.repository.default_branch }}
     runs-on: ubuntu-22.04
     permissions:
       contents: write
