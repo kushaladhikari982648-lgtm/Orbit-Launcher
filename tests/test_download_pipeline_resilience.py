@@ -349,6 +349,20 @@ class WorkflowCleanupTests(unittest.TestCase):
         self.assertIn('BuildArm32And64Only', workflow)
         self.assertIn('PublishPreRelease103', workflow)
 
+    def test_publishing_is_opt_in_only(self):
+        # This workflow republished 1.0.3 twice from plain feature-branch pushes: once from a
+        # branch that was not the default branch, and once from a branch that *was* it (so the
+        # default-branch check alone does not protect the released APKs). The publish job must
+        # require an explicit opt-in: a tag plus the GURKHA_PUBLISH_103 repo variable, or a
+        # manual dispatch with publish_103=true.
+        workflow = read('.github/workflows/android.yml')
+        block = workflow.split('\n  PublishPreRelease103:', 1)[1]
+        condition = next(line for line in block.splitlines() if line.strip().startswith('if:'))
+        self.assertIn("startsWith(github.ref, 'refs/tags/')", condition)
+        self.assertIn('inputs.publish_103', condition)
+        self.assertIn("vars.GURKHA_PUBLISH_103 == 'true'", condition)
+        self.assertIn('publish_103:', workflow.split('\n  PublishPreRelease103:', 1)[0])
+
 
 if __name__ == '__main__':
     unittest.main()
