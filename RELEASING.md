@@ -96,3 +96,17 @@ ignored by Git).
    `launcher-info/` on the `main` branch (see [launcher-info/README.md](launcher-info/README.md)).
 
 Re-running the workflow for a tag that is already released replaces the release's files.
+
+## The `1.0.3` APKs (32-bit and 64-bit debug builds)
+
+Besides the tag-driven release above, the workflow has a `PublishPreRelease103` job that uploads the
+`arm`/`arm64` debug APKs to the `preview-v<version>` pre-release and to the `<version>` release, with the
+plain names `Orbit Launcher <version>.apk` and `Orbit Launcher <version> (32-bit).apk`.
+
+That job is **opt-in**, because it used to run on every branch push and kept overwriting the published
+`1.0.3` APKs:
+
+1. Add the repository variable `GURKHA_PUBLISH_103` with the value `true`
+   (**Settings > Secrets and variables > Actions > Variables**). Without it the job is skipped.
+2. Push a tag `v<version>`, or run **Android CI > Run workflow** with `publish_103` enabled.
+3. Delete the variable again afterwards, so later pushes cannot republish.
