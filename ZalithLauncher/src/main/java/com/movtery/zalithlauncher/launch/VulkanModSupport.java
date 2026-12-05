@@ -256,7 +256,7 @@ public final class VulkanModSupport {
      * {@code "META-INF/jars/lwjgl-vulkan-3.3.3.jar"} -> {@code lwjgl-vulkan} + {@code 3.3.3};
      * {@code "lwjgl-vma-3.3.3-natives-linux.jar"} -> {@code lwjgl-vma} + {@code 3.3.3}; other jars -> null.
      */
-    static NestedLwjgl nestedLwjgl(String path, String bareName) {
+    public static NestedLwjgl nestedLwjgl(String path, String bareName) {
         if (!bareName.startsWith(LWJGL_GROUP + "-") || !bareName.endsWith(".jar")) return null;
         String base = bareName.substring(0, bareName.length() - ".jar".length());
         // Drop a natives classifier so "lwjgl-vma-3.3.3-natives-linux" parses like "lwjgl-vma-3.3.3".
