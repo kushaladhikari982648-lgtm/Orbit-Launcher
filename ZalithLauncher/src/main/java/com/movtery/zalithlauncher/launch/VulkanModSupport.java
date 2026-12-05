@@ -257,17 +257,21 @@ public final class VulkanModSupport {
      * {@code "lwjgl-vma-3.3.3-natives-linux.jar"} -> {@code lwjgl-vma} + {@code 3.3.3}; other jars -> null.
      */
     public static NestedLwjgl nestedLwjgl(String path, String bareName) {
-        if (!bareName.startsWith(LWJGL_GROUP + "-") || !bareName.endsWith(".jar")) return null;
+        // The Maven group is "org.lwjgl", but the jar files are named after the module only:
+        // "lwjgl-vulkan-3.3.3.jar", "lwjgl-vma-3.3.3-natives-linux.jar".
+        if (!bareName.startsWith("lwjgl-") || !bareName.endsWith(".jar")) return null;
         String base = bareName.substring(0, bareName.length() - ".jar".length());
         // Drop a natives classifier so "lwjgl-vma-3.3.3-natives-linux" parses like "lwjgl-vma-3.3.3".
         int natives = base.indexOf("-natives-");
         if (natives > 0) base = base.substring(0, natives);
-        // The version starts at the first dash-separated token that parses as a version, scanning from the right
-        // so that "lwjgl-vulkan-3.3.3-snapshot" keeps its qualifier in the version.
+        // The module name never contains a dot; the version is the first dotted token from the right, so
+        // "lwjgl-vulkan-3.3.3-snapshot" is module "lwjgl-vulkan" + version "3.3.3-snapshot" (not "3" + "3.3.3").
         String[] parts = base.split("-");
         for (int i = parts.length - 1; i >= 1; i--) {
-            if (parse(parts[i]) == null) continue;
-            return new NestedLwjgl(path, join(parts, 0, i), normalizeVersion(join(parts, i, parts.length)));
+            if (!parts[i].matches("\\d+\\.\\d+.*")) continue;
+            String version = join(parts, i, parts.length);
+            if (parse(version) == null) continue;
+            return new NestedLwjgl(path, join(parts, 0, i), normalizeVersion(version));
         }
         return new NestedLwjgl(path, base, "");
     }

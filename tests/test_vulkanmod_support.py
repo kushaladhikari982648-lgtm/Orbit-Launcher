@@ -134,6 +134,14 @@ class VulkanModLaunchTests(unittest.TestCase):
         self.assertLess(game.index('if (!prepareVulkanMod(activity, version, minecraftVersion)) return'),
                         game.index('launch(activity, account, minecraftVersion, javaRuntime, customArgs)'))
 
+    def test_nested_jar_names_are_the_ones_fabric_stores(self):
+        # VulkanMod 0.6.6 ships exactly these (its build.gradle includes org.lwjgl:lwjgl-vulkan:3.3.3 and
+        # org.lwjgl:lwjgl-vma / lwjgl-shaderc natives per platform). A prefix bug here would silently make
+        # every VulkanMod launch look like "no nested binding" and refuse it.
+        support = read('ZalithLauncher/src/main/java/com/movtery/zalithlauncher/launch/VulkanModSupport.java')
+        self.assertIn('if (!bareName.startsWith("lwjgl-") || !bareName.endsWith(".jar")) return null;', support)
+        self.assertNotIn('bareName.startsWith(LWJGL_GROUP + "-")', support)
+
     def test_scan_finds_nested_lwjgl_jars(self):
         support = read('ZalithLauncher/src/main/java/com/movtery/zalithlauncher/launch/VulkanModSupport.java')
         self.assertIn('public static final String NESTED_JAR_PREFIX = "META-INF/jars/"', support)

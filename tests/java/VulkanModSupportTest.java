@@ -30,7 +30,8 @@ public class VulkanModSupportTest {
 
         check(!VulkanModSupport.compatible("3.3.3", "3.4.1"), "3.3.3 mod on 3.4.1 is the crash");
         check(!VulkanModSupport.compatible("3.3.3", "3.3.6"), "3.3.3 mod on 3.3.6 is the crash");
-        check(!VulkanModSupport.compatible("3.3.3", "3.3.4"), "3.3.3 vs 3.3.4 changed struct methods");
+        // Same generation: 3.3.0 - 3.3.4 all both declare and read the UNSAFE field.
+        check(VulkanModSupport.compatible("3.3.3", "3.3.4"), "3.3.3 and 3.3.4 share the UNSAFE generation");
         check(!VulkanModSupport.compatible("3.2.3", "3.3.3"), "3.2 wrap() vs 3.3 create()");
         check(VulkanModSupport.compatible("3.3.3", "3.3.3"), "3.3.3 with 3.3.3");
         check(VulkanModSupport.compatible("3.3.1", "3.3.3"), "same 3.3.x UNSAFE generation");
