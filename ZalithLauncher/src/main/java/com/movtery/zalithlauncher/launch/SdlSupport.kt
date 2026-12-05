@@ -152,19 +152,22 @@ object SdlSupport {
     @JvmStatic
     fun prepareVulkanMod(versionInfo: JMinecraftVersionList.Version?, gameDir: File?): VulkanModSupport.Plan {
         val scan = scanVulkanMod(gameDir)
-        val bundled = if (usesLwjgl341WithGlfw(versionInfo)) BUNDLED_MODERN else BUNDLED_LEGACY
+        val bundled = if (usesLwjgl341WithGlfw(versionInfo))
+            VulkanModSupport.BUNDLED_MODERN else VulkanModSupport.BUNDLED_LEGACY
         val plan = VulkanModSupport.plan(
             scan != null, scan?.vulkanVersion ?: "", bundled, requestedLwjgl(versionInfo),
             component333Installed(versionInfo), usesSdl(versionInfo)
         )
         vulkanModPlan = plan
         Logger.appendToLog("Info: " + VulkanModSupport.describe(plan))
+        // Java enum constants are not imported into Kotlin scope: compare against the qualified values.
         when (plan.runtime) {
             VulkanModSupport.Runtime.LWJGL_333 -> {
                 validate333Installation()
                 vulkanModLwjgl = true
             }
-            VulkanModSupport.Runtime.INCOMPATIBLE -> throw IllegalStateException(VulkanModSupport.failureMessage(plan))
+            VulkanModSupport.Runtime.INCOMPATIBLE ->
+                throw IllegalStateException(VulkanModSupport.failureMessage(plan))
             else -> vulkanModLwjgl = false
         }
         return plan
