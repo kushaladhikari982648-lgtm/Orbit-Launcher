@@ -394,6 +394,11 @@ public final class JREUtils {
             }
             if (SdlSupport.hasVulkanMod(gameVersion.getGameDir())) {
                 envMap.put("POJAV_VULKAN_MOD", "1");
+                // VulkanMod on LWJGL 3.3.3: the same public-name natives as the 3.4.1 bundle live in their own
+                // directory, so the dynamic loader must find that one first.
+                if (SdlSupport.vulkanModLwjgl) {
+                    envMap.put("POJAV_LWJGL_NATIVES_DIR", SdlSupport.getNativesDir333().getAbsolutePath());
+                }
                 if (MinecraftGLSurface.sdlVersion) {
                     envMap.put("POJAV_GRAPHICS_BACKEND", com.movtery.zalithlauncher.launch.GraphicsBackend.resolveBackendForLaunch(gameVersion.getGameDir()));
                 }
@@ -495,6 +500,15 @@ public final class JREUtils {
                 lockedNativeProperties.put(argument.substring(2, separator), argument.substring(separator + 1));
             }
         }
+        // VulkanMod runs on the launcher's LWJGL 3.3.3 component (its binding is built against 3.3.3; 3.3.5+
+        // removed the UNSAFE field it reads). Those natives are separate files with the same names, so they
+        // must be pinned here, after the 3.4.1 block above, or LWJGL would load the wrong generation.
+        if (gameVersion != null && SdlSupport.vulkanModLwjgl) {
+            for (String argument : SdlSupport.getVulkanModJvmArgs(DIR_NATIVE_LIB)) {
+                int separator = argument.indexOf('=');
+                lockedNativeProperties.put(argument.substring(2, separator), argument.substring(separator + 1));
+            }
+        }
 
         if (gameVersion != null) {
             // Metadata targets desktop layouts (e.g. ${natives_directory}/java). Android APK
@@ -503,6 +517,8 @@ public final class JREUtils {
             String libraryPath = DIR_NATIVE_LIB;
             if (MinecraftGLSurface.sdlVersion || SdlSupport.lwjgl341Glfw)
                 libraryPath = SdlSupport.getNativesDir().getAbsolutePath() + ":" + libraryPath;
+            if (SdlSupport.vulkanModLwjgl)
+                libraryPath = SdlSupport.getNativesDir333().getAbsolutePath() + ":" + libraryPath;
             if (extracted.isDirectory()) libraryPath += ":" + extracted.getAbsolutePath();
             lockedNativeProperties.put("java.library.path", libraryPath);
             lockedNativeProperties.put("jna.boot.library.path", DIR_NATIVE_LIB);

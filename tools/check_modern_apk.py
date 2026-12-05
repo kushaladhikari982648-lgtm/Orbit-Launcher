@@ -32,6 +32,13 @@ def check_apk(path):
                 if (header[:4] != b'\x7fELF' or header[4] != bits or header[5] != 1 or
                         struct.unpack_from('<H', header, 18)[0] != machine):
                     raise ValueError(f'Wrong modern LWJGL native: {abi}/{lib}')
+            # VulkanMod runs on the launcher's LWJGL 3.3.3 component; without these natives it cannot start.
+            for lib in ('liblwjgl.so', 'liblwjgl_vma.so', 'libshaderc.so', 'libfreetype.so', 'liblwjgl_stb.so',
+                        'liblwjgl_tinyfd.so', 'liblwjgl_nanovg.so'):
+                header = archive.read(f'assets/components/lwjgl-3.3.3-natives/{abi}/{lib}')[:20]
+                if (header[:4] != b'\x7fELF' or header[4] != bits or header[5] != 1 or
+                        struct.unpack_from('<H', header, 18)[0] != machine):
+                    raise ValueError(f'Wrong VulkanMod LWJGL 3.3.3 native: {abi}/{lib}')
             for version in (21, 25):
                 if version == 25 and abi == 'x86':
                     print('NOTE: 32-bit x86 has no bundled Java 25; Java-25-required games are unsupported on that ABI.')
@@ -44,7 +51,11 @@ def check_apk(path):
                 ('lwjgl3-sdl', 'lwjgl-sdl-patches.jar', 'org/lwjgl/sdl/SDLInit.class'),
                 ('lwjgl3-sdl', 'lwjgl-android-jni.jar', 'org/lwjgl/system/MemoryUtil.class'),
                 ('lwjgl3-sdl', 'lwjgl-sdl.jar', 'org/lwjgl/sdl/SDL.class'),
-                ('lwjgl3-sdl', 'lwjgl-vulkan.jar', 'org/lwjgl/vulkan/VK.class')):
+                ('lwjgl3-sdl', 'lwjgl-vulkan.jar', 'org/lwjgl/vulkan/VK.class'),
+                # VulkanMod's LWJGL 3.3.3: its binding must still carry the UNSAFE field, and the bundled 3.4.1
+                # set must not - that difference is the crash the component exists to prevent.
+                ('lwjgl3-333', 'lwjgl-vulkan.jar', 'org/lwjgl/vulkan/VkApplicationInfo.class'),
+                ('lwjgl3-333', 'lwjgl.jar', 'org/lwjgl/system/Pointer$Default.class')):
             prefix = f'assets/components/{component}/'
             if prefix + 'version' not in names:
                 raise ValueError(f'Missing component version: {component}')
@@ -58,6 +69,8 @@ def check_apk(path):
                         raise ValueError('Expected the native JNI dispatch backend')
                 if entry not in classes.namelist():
                     raise ValueError(f'Missing {entry} in {jar}')
+                if component == 'lwjgl3-333' and b'UNSAFE' not in classes.read(entry):
+                    raise ValueError(f'{jar}/{entry} lost the UNSAFE field VulkanMod 3.3.3 reads')
         print(f'{path}: modern GLFW/SDL components, Java runtimes and native ABI checks passed: {sorted(shipped)}')
 
 

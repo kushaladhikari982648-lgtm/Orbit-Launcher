@@ -49,6 +49,9 @@ class LaunchArgs(
         // GLFW versions that need LWJGL 3.4.1 (26.2, see SdlSupport.usesLwjgl341WithGlfw), with the GLFW stub
         val lwjglClassPath = when {
             MinecraftGLSurface.sdlVersion -> SdlSupport.getClassPath()
+            // VulkanMod's own binding is LWJGL 3.3.3: running it on 3.3.6/3.4.1 is the NoSuchFieldError crash,
+            // so those launches take the launcher's 3.3.3 component (see SdlSupport.prepareVulkanMod).
+            SdlSupport.vulkanModLwjgl -> SdlSupport.getVulkanModClassPath()
             SdlSupport.lwjgl341Glfw -> SdlSupport.getGlfwClassPath()
             else -> Tools.getLWJGL3ClassPath()
         }

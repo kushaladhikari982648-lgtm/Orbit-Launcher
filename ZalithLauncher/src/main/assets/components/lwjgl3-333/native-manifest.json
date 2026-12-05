@@ -1,0 +1,46 @@
+{
+  "bundle": "amethyst-3.3.3-jni-3ec756806be63e54",
+  "aar_sha256": "3ec756806be63e5446964464777146d7c87660d3d4e238d5b74c76d68d6070d7",
+  "natives": {
+    "arm64-v8a": {
+      "libfreetype.so": "e29baaa7677bb06931260f06abf8850af8073e550ea7d1a4556c75fb187d866d",
+      "liblwjgl.so": "70e8642abcd11a368c0b4cbbeae31e33f2e031553ba3a05f9375fc6b92c8a40f",
+      "liblwjgl_nanovg.so": "bdb66cf94262bbd1fdcf4e07de61278301d68cfec9865cc99abac5dde2d1ddd5",
+      "liblwjgl_opengl.so": "c3b456be14c1dfd3969106c1a6e069ea2381b3044604962c97e9531086a6eb00",
+      "liblwjgl_stb.so": "bb289be0e19aa9b997a6801b550fd9b056be8ee3fc9883e8cd8edfef4b969c94",
+      "liblwjgl_tinyfd.so": "2c58ffc3e7902ae80c6fa56e4a5416a78b10ebcf7aedf03e5d9a72d438ead5b5",
+      "liblwjgl_vma.so": "fbb31358b6166cd8d3f92fcf877af1d0167e96e182f3bafe19e142800894848d",
+      "libshaderc.so": "3ea0879da7809ab0ec74f8012ca7129e5383f4431d46d514171076f843a177f0"
+    },
+    "armeabi-v7a": {
+      "libfreetype.so": "1883614a307aafa6fa845dfa5682d3d0918184f216d44bb92ed8ea03588f3ea6",
+      "liblwjgl.so": "c7128ba276b543a61df07791cc56979366e6ce1b28e0506bcb48ac057bf199a5",
+      "liblwjgl_nanovg.so": "3e41122b328dfe610459346af38af9f26724fbc388b2d55c2ea344134dce0294",
+      "liblwjgl_opengl.so": "716e02b077845763cb0268778764ac4e934a94c886a9296e763c02ae4caa54f3",
+      "liblwjgl_stb.so": "28cc788ee2570bd985a0d31bf0a34fb24d3eb633862909c642f2561a09c175dc",
+      "liblwjgl_tinyfd.so": "ea5d5476be1bdcf35425761a8cd5830d575d1dbf6642d9e56cc27c2e76b52cd8",
+      "liblwjgl_vma.so": "930b5d8819fc56f076d3106ab6424d7bba2d6fbe2206b065e0fcd33d3bd71161",
+      "libshaderc.so": "5872731cec67501dfb5000f1c469fbb7a054b8b90bcb9ee3346c34c95e3b0378"
+    },
+    "x86": {
+      "libfreetype.so": "648d79fc98c73b75affb133038e57f481534db5afaacf501e7c42a59f6ea8140",
+      "liblwjgl.so": "6fbc3151cc40d1ae893840d76abe465a3fe21c2bd4368d0c0bab4a6dc3a7dfdf",
+      "liblwjgl_nanovg.so": "86fcccd0f63a68ed082e664b84916eaea3575b31b1800c1200574d2d57ec03d5",
+      "liblwjgl_opengl.so": "9e8dc6a24beb080e269d6fd2d34a44ecb592030dd30c5d81bab562f3a8143547",
+      "liblwjgl_stb.so": "7569d1e2ac088106eeb9375a9830377edc913065d549b2e756782b2fb0ce30ca",
+      "liblwjgl_tinyfd.so": "7002182597ea2e8199e8732972d82519baa25345e19838372d2159a792720a44",
+      "liblwjgl_vma.so": "daf903562edf312e4d783334fe7067f53dd855fbc225f9723eb02926e357fed3",
+      "libshaderc.so": "e1ed381c2b4750d0afef3e68ab0d310011f4d2fa15f15e984ecd81c50bea5168"
+    },
+    "x86_64": {
+      "libfreetype.so": "a8fb408529f57200aa984a04ccca9f653dcc07311e4f8edd00997c81c32b0f7d",
+      "liblwjgl.so": "4fa89e013454d17457b8c43cb4519c83600aa562582a602b8b0ed6c0a312bd9a",
+      "liblwjgl_nanovg.so": "cea791cfb08d440739d8e395200c488b19478ce394d154aa02f7bfd7e94aeb34",
+      "liblwjgl_opengl.so": "0ba645084d791d60c43d42e6fa0228fd60f096c816cbd38351b47777230bb690",
+      "liblwjgl_stb.so": "69b83cf03c0cdb654f007e13402880282d98fd7c99b40983570d35a5daa9944f",
+      "liblwjgl_tinyfd.so": "2c03375147333c7ba065be790aa5661cca547b86d53daec961fdcc4bb47f7f3f",
+      "liblwjgl_vma.so": "dd4d3b5b55d24757cdc8dcc3dbc1a6c791e7a2cfda5624beff99dc6c7667ff01",
+      "libshaderc.so": "515d6902aa11f43af1325ae6b322d976c03fdcca52d51add84d82dbecffd926a"
+    }
+  }
+}

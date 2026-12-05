@@ -22,6 +22,10 @@ __pycache__/
 
 /ZalithLauncher/src/main/assets/components/lwjgl3-sdl/lwjgl-android-jni.jar
 
+# The VulkanMod LWJGL 3.3.3 component is committed deliberately (unlike lwjgl3/, which jre_lwjgl3glfw builds):
+# its jars come from Amethyst's Android LWJGL 3.3.3 build, which this repository does not compile.
+
+
 # Native build/release staging
 /release-extra/
 /preview-output/

@@ -174,11 +174,14 @@ android {
                                 .filter { it.isFile && it.name.endsWith(".jar") }
                                 .toList()
                                 .forEach { packJarAsXz(it) }
-                            // LWJGL 3.4.1 natives (Minecraft 26.3+, from lwjgl-3.4.1-natives-release.aar): keep only this ABI
+                            // LWJGL 3.4.1 natives (Minecraft 26.3+, from lwjgl-3.4.1-natives-release.aar) and the
+                            // 3.3.3 set VulkanMod runs on (from lwjgl-3.3.3-natives-release.aar): keep this ABI only
                             val abiName = mapOf("arm" to "armeabi-v7a", "arm64" to "arm64-v8a", "x86" to "x86", "x86_64" to "x86_64")[arch]
                             if (abiName != null) {
-                                File("$assetsDir/components/lwjgl-3.4.1-natives").listFiles()?.forEach {
-                                    if (it.isDirectory && it.name != abiName) println("delete:${it} : ${it.deleteRecursively()}")
+                                for (component in listOf("lwjgl-3.4.1-natives", "lwjgl-3.3.3-natives")) {
+                                    File("$assetsDir/components/$component").listFiles()?.forEach {
+                                        if (it.isDirectory && it.name != abiName) println("delete:${it} : ${it.deleteRecursively()}")
+                                    }
                                 }
                             }
                         }

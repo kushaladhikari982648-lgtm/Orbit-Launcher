@@ -358,6 +358,14 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
             MinecraftGLSurface.sdlVersion = SdlSupport.usesSdl(mVersionInfo);
             // Minecraft 26.2 (and any version with VulkanMod installed) uses GLFW with LWJGL 3.4.1
             SdlSupport.lwjgl341Glfw = SdlSupport.usesLwjgl341WithGlfw(mVersionInfo, minecraftVersion.getGameDir());
+            // VulkanMod's own Vulkan binding is LWJGL 3.3.3, so those launches take the launcher's 3.3.3
+            // component instead (see SdlSupport.prepareVulkanMod / VulkanModSupport for the crash it prevents).
+            // An incompatible profile is reported from LaunchGame as a dialog; onCreate must not throw.
+            try {
+                SdlSupport.prepareVulkanMod(mVersionInfo, minecraftVersion.getGameDir());
+            } catch (IllegalStateException e) {
+                Logger.appendToLog("Warning: " + e.getMessage());
+            }
             MinecraftGLSurface.sdlEnabled = false;
             CallbackBridge.nativeSetUseInputStackQueue(isInputStackCall);
 

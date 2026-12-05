@@ -10,5 +10,7 @@ enum class Components(val component: String, val displayName: String, val summar
     LWJGL3("lwjgl3", "LWJGL 3.3.6", R.string.splash_screen_lwjgl, false),
     // LWJGL 3.4.1 for the versions that use SDL3 (Minecraft 26.3+); its natives are unpacked with it
     LWJGL3_SDL(SdlSupport.COMPONENT, "LWJGL 3.4.1 (SDL)", R.string.splash_screen_lwjgl, false),
+    // LWJGL 3.3.3 for VulkanMod, whose own Vulkan binding is built against it (3.3.5 removed the UNSAFE field)
+    LWJGL3_333(SdlSupport.COMPONENT_333, "LWJGL 3.3.3 (VulkanMod)", R.string.splash_screen_lwjgl, false),
     COMPONENTS("components", "Launcher Components", R.string.splash_screen_components, true)
 }

@@ -117,6 +117,196 @@ object SdlSupport {
     @Volatile
     var lwjgl341Glfw = false
 
+    /*
+     * VulkanMod runs on its own LWJGL generation.
+     *
+     * VulkanMod is built against LWJGL 3.3.3 and nests that binding (META-INF/jars/lwjgl-vulkan-3.3.3.jar).
+     * Fabric loads nested jars from a child class loader, so the binding wins, while the classes it inherits
+     * from (Struct, Pointer.Default) came from the launcher's 3.3.6/3.4.1 - and 3.3.5 removed the
+     * "protected static final sun.misc.Unsafe UNSAFE" field that the 3.3.3 structs read. That mix is the
+     * reported crash:
+     *   NoSuchFieldError: Class org.lwjgl.vulkan.VkApplicationInfo does not have member field
+     *       'sun.misc.Unsafe UNSAFE'  ... VkApplicationInfo.nsType / Vulkan.createInstance
+     * Amethyst solves it by rewriting the mod jar with its Android 3.3.3 build (scripts/patch_vulkanmod.sh);
+     * here the launcher ships that same 3.3.3 component instead (components/lwjgl3-333) and runs VulkanMod
+     * launches on it, so mod and LWJGL agree on the field.
+     */
+    const val COMPONENT_333 = "lwjgl3-333"
+    const val NATIVES_COMPONENT_333 = "lwjgl-3.3.3-natives"
+
+    /** Set when the launch uses the VulkanMod LWJGL 3.3.3 component (see [usesVulkanModLwjgl]). */
+    @JvmField
+    @Volatile
+    var vulkanModLwjgl = false
+
+    /** Plan for the current launch, for the log; null when no VulkanMod launch was prepared. */
+    @JvmField
+    @Volatile
+    var vulkanModPlan: VulkanModSupport.Plan? = null
+
+    /**
+     * Decides which LWJGL a profile with VulkanMod must run, and validates that those jars and natives are
+     * installed. Returns the plan (also stored in [vulkanModPlan]); throws with the user-facing reason when
+     * the launch cannot work.
+     */
+    @JvmStatic
+    fun prepareVulkanMod(versionInfo: JMinecraftVersionList.Version?, gameDir: File?): VulkanModSupport.Plan {
+        val scan = scanVulkanMod(gameDir)
+        val bundled = if (usesLwjgl341WithGlfw(versionInfo)) BUNDLED_MODERN else BUNDLED_LEGACY
+        val plan = VulkanModSupport.plan(
+            scan != null, scan?.vulkanVersion ?: "", bundled, requestedLwjgl(versionInfo),
+            component333Installed(versionInfo), usesSdl(versionInfo)
+        )
+        vulkanModPlan = plan
+        Logger.appendToLog("Info: " + VulkanModSupport.describe(plan))
+        when (plan.runtime) {
+            VulkanModSupport.Runtime.LWJGL_333 -> {
+                validate333Installation()
+                vulkanModLwjgl = true
+            }
+            VulkanModSupport.Runtime.INCOMPATIBLE -> throw IllegalStateException(VulkanModSupport.failureMessage(plan))
+            else -> vulkanModLwjgl = false
+        }
+        return plan
+    }
+
+    /** The LWJGL version a version's own metadata asks for, normalized ("" when it names none). */
+    @JvmStatic
+    fun requestedLwjgl(versionInfo: JMinecraftVersionList.Version?): String {
+        val name = versionInfo?.libraries?.firstOrNull { it?.name?.startsWith("org.lwjgl:lwjgl:") == true }?.name
+            ?: return ""
+        return VulkanModSupport.normalizeVersion(name.split(':').getOrNull(2))
+    }
+
+    /**
+     * The 3.3.3 component is unpacked on the splash screen. A profile launched straight into (the launcher
+     * restores the last game on start) cannot have it yet, so ask for an unpack and treat it as absent.
+     */
+    private fun component333Installed(versionInfo: JMinecraftVersionList.Version?): Boolean {
+        if (usesSdl(versionInfo)) return false
+        return File(getComponentDir333(), "lwjgl.jar").isFile
+    }
+
+    /**
+     * The VulkanMod jar installed for this profile, or null. Both the profile's own `mods` directory and the
+     * game home's shared `mods` directory are checked (Fabric puts downloaded mods in the latter before a
+     * profile has ever been started).
+     */
+    @JvmStatic
+    fun scanVulkanMod(gameDir: File?): VulkanModSupport.Scan? {
+        val candidateDirs = linkedSetOf<File>()
+        if (gameDir != null) candidateDirs.add(File(gameDir, "mods"))
+        val defaultGameHome = runCatching {
+            com.movtery.zalithlauncher.feature.customprofilepath.ProfilePathHome.getGameHome()
+        }.getOrNull()
+        if (!defaultGameHome.isNullOrEmpty()) candidateDirs.add(File(defaultGameHome, "mods"))
+        for (modsDir in candidateDirs) {
+            val jars = modsDir.listFiles { f -> f.isFile && f.name.endsWith(".jar", ignoreCase = true) }
+                ?: continue
+            for (jar in jars) {
+                val scan = runCatching {
+                    java.util.zip.ZipFile(jar).use { VulkanModSupport.scanMod(it, jar.name) }
+                }.getOrNull() ?: continue
+                if (scan.isVulkanMod) return scan
+            }
+        }
+        return null
+    }
+
+    @JvmStatic
+    fun getComponentDir333(): File = File(PathManager.DIR_GAME_HOME, COMPONENT_333)
+
+    @JvmStatic
+    fun getNativesDir333(): File = File(File(File(PathManager.DIR_DATA, NATIVES_COMPONENT_333),
+        vulkanModBundleId()), checkNotNull(UpdateUtils.getArchModel()) { "Unknown running APK architecture" })
+
+    private fun vulkanModBundleId(): String {
+        val manifest = runCatching {
+            org.json.JSONObject(File(getComponentDir333(), "native-manifest.json").readText())
+        }.getOrNull() ?: return ""
+        return manifest.optString("bundle", "")
+    }
+
+    /** Fails the launch early when the 3.3.3 jars or natives are missing, instead of inside the game. */
+    @JvmStatic
+    fun validate333Installation() {
+        val jars = getComponentDir333().listFiles { f -> f.name.endsWith(".jar") }?.map { it.name } ?: emptyList()
+        check(jars.contains("lwjgl.jar") && jars.contains("lwjgl-vulkan.jar") &&
+            jars.contains("lwjgl-3.3.3-merged-modules.jar")) {
+            "The $COMPONENT_333 component is incomplete; restart the launcher to unpack it again"
+        }
+        val manifest = runCatching {
+            org.json.JSONObject(File(getComponentDir333(), "native-manifest.json").readText())
+        }.getOrElse {
+            throw IllegalStateException("The $COMPONENT_333 native manifest is missing; restart the launcher")
+        }
+        val abi = checkNotNull(UpdateUtils.getArchModel()) { "Unknown running APK architecture" }
+        val entries = manifest.getJSONObject("natives").getJSONObject(abi)
+        entries.keys().forEach { name ->
+            val file = File(getNativesDir333(), name)
+            check(NativeLibraryInfo.matches(file, Tools.DEVICE_ARCHITECTURE)) {
+                "Missing or wrong-ABI VulkanMod LWJGL native $name; restart the launcher to repair its components"
+            }
+            check(sha256(file) == entries.getString(name)) {
+                "Damaged VulkanMod LWJGL native $name; restart the launcher to repair its components"
+            }
+        }
+    }
+
+    private fun sha256(file: File): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) { val n = input.read(buffer); if (n < 0) break; digest.update(buffer, 0, n) }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    /**
+     * The VulkanMod classpath: the launcher's GLFW stub first (exactly like [getGlfwClassPath], so windowing and
+     * input keep going through the launcher's bridge instead of loading a desktop GLFW), then the 3.3.3 core, the
+     * merged modules and the binding modules (vulkan, vma, shaderc, spvc).
+     */
+    @JvmStatic
+    fun getVulkanModClassPath(): String {
+        val dir = getComponentDir333()
+        val core = File(dir, "lwjgl.jar")
+        val merged = File(dir, "lwjgl-3.3.3-merged-modules.jar")
+        val lwjglx = File(dir, "lwjgl-lwjglx.jar")
+        listOf(core, merged, lwjglx).forEach {
+            check(it.isFile) { "${it.name} is missing; restart the launcher to unpack $COMPONENT_333 again" }
+        }
+        val modules = dir.listFiles { f ->
+            f.name.endsWith(".jar") && f.name != "lwjgl.jar" &&
+                f.name != "lwjgl-3.3.3-merged-modules.jar" && !f.name.endsWith("lwjglx.jar")
+        }?.sortedBy { it.name } ?: emptyList()
+        val stub = File(File(PathManager.DIR_GAME_HOME, "lwjgl3"), GLFW_STUB_JAR)
+        check(stub.isFile) { "$GLFW_STUB_JAR is missing; restart the launcher to unpack the LWJGL components" }
+        val entries = mutableListOf(stub, core, merged)
+        entries.addAll(modules)
+        return entries.joinToString(":") { it.absolutePath }
+    }
+
+    /** JVM arguments pointing LWJGL 3.3.3 at the VulkanMod natives (same shape as [getJvmArgs]). */
+    @JvmStatic
+    fun getVulkanModJvmArgs(nativeLibDir: String): List<String> {
+        val natives = getNativesDir333().absolutePath
+        return listOf(
+            "-Dorg.lwjgl.librarypath=$natives:$nativeLibDir",
+            "-Dorg.lwjgl.libname=$natives/liblwjgl.so",
+            "-Dorg.lwjgl.system.SharedLibraryExtractPath=$natives/extracted",
+            "-Dorg.lwjgl.freetype.libname=$natives/libfreetype.so",
+            "-Dorg.lwjgl.openal.libname=$nativeLibDir/libopenal.so",
+            "-Dorg.lwjgl.vulkan.libname=libvulkan.so",
+            "-Dorg.lwjgl.vma.libname=$natives/liblwjgl_vma.so",
+            "-Dorg.lwjgl.shaderc.libname=$natives/libshaderc.so",
+            "-Dorg.lwjgl.spvc.libname=$nativeLibDir/libspirv-cross-c-shared.so",
+            "-Dorg.lwjgl.glfw.libname=$nativeLibDir/libpojavexec.so",
+            // jemalloc is not shipped
+            "-Dorg.lwjgl.system.allocator=system"
+        )
+    }
+
     private fun hasLibrary(versionInfo: JMinecraftVersionList.Version?, prefix: String): Boolean =
         versionInfo?.libraries?.any { it?.name?.startsWith(prefix) == true } == true
 

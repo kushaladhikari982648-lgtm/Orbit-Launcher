@@ -48,6 +48,10 @@ class UnpackComponentsTask(val context: Context, val component: Components) : Ab
             requestEmptyParentDir(versionFile)
             return true
         }
+        if (component == Components.LWJGL3_333 && !vulkanModNativesComplete()) {
+            requestEmptyParentDir(versionFile)
+            return true
+        }
         if (component == Components.LWJGL3 && !File(rootDir, "lwjgl3/${SdlSupport.GLFW_STUB_JAR}").isFile) {
             requestEmptyParentDir(versionFile)
             return true
@@ -87,6 +91,7 @@ class UnpackComponentsTask(val context: Context, val component: Components) : Ab
                 }
             }
             if (component == Components.LWJGL3_SDL) unpackSdlNatives()
+            if (component == Components.LWJGL3_333) unpackVulkanModNatives()
             // The version file comes last: if unpacking is interrupted (app closed, storage full), the next start
             // still sees an outdated component and unpacks it again, instead of using a half-copied one
             Tools.copyAssetFile(context, "$assetDir/version", targetDir, true)
@@ -123,6 +128,31 @@ class UnpackComponentsTask(val context: Context, val component: Components) : Ab
             Tools.copyAssetFile(context, "$assetDir/$name", target.absolutePath, true)
         }
         check(sdlNativesComplete()) { "Incomplete or wrong-ABI LWJGL native extraction for $abi" }
+    }
+
+    /**
+     * The VulkanMod LWJGL 3.3.3 natives (assets of lwjgl-3.3.3-natives-release.aar), into their own private
+     * directory: 3.3.3 and 3.4.1 natives have identical file names and must never be mixed up.
+     */
+    private fun unpackVulkanModNatives() {
+        val abi = checkNotNull(UpdateUtils.getArchModel()) { "Unknown APK architecture" }
+        val assetDir = "components/${SdlSupport.NATIVES_COMPONENT_333}/$abi"
+        val target = SdlSupport.getNativesDir333()
+        if (target.exists()) FileUtils.deleteDirectory(target)
+        target.mkdirs()
+        val names = am.list(assetDir) ?: emptyArray()
+        check(names.contains("liblwjgl.so")) { "This APK has no LWJGL 3.3.3 natives for $abi" }
+        names.forEach { name ->
+            Tools.copyAssetFile(context, "$assetDir/$name", target.absolutePath, true)
+        }
+        check(vulkanModNativesComplete()) { "Incomplete or wrong-ABI LWJGL 3.3.3 native extraction for $abi" }
+    }
+
+    private fun vulkanModNativesComplete(): Boolean {
+        val abi = UpdateUtils.getArchModel() ?: return false
+        val names = am.list("components/${SdlSupport.NATIVES_COMPONENT_333}/$abi") ?: return false
+        if (!names.contains("liblwjgl.so")) return false
+        return runCatching { SdlSupport.validate333Installation(); true }.getOrDefault(false)
     }
 
     private fun sdlNativesComplete(): Boolean {

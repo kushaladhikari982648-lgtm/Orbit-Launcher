@@ -120,6 +120,31 @@ class LaunchGame {
             setGameProgress(true)
         }
 
+        /**
+         * Selects the LWJGL generation the VulkanMod launch needs, or explains why it cannot run.
+         * @return false when the launch must stop (the activity was destroyed while the dialog was shown)
+         */
+        private fun prepareVulkanMod(
+            activity: AppCompatActivity,
+            version: JMinecraftVersionList.Version,
+            minecraftVersion: Version
+        ): Boolean {
+            val plan = try {
+                SdlSupport.prepareVulkanMod(version, minecraftVersion.getGameDir())
+            } catch (e: IllegalStateException) {
+                Logger.appendToLog("Warning: ${e.message}")
+                val builder = TipDialog.Builder(activity)
+                    .setTitle(R.string.generic_error)
+                    .setMessage(e.message)
+                    .setWarning()
+                    .setCenterMessage(false)
+                    .setShowCancel(false)
+                return !LifecycleAwareTipDialog.haltOnDialog(activity.lifecycle, builder)
+            }
+            Logger.appendToLog("Info: ${VulkanModSupport.describe(plan)}")
+            return true
+        }
+
         @Throws(Throwable::class)
         @JvmStatic
         fun runGame(activity: AppCompatActivity, minecraftVersion: Version, version: JMinecraftVersionList.Version) {
@@ -128,6 +153,11 @@ class LaunchGame {
             }
             // Switch to a renderer that can run this version (LTW for 1.21.5+, GL4ES before 1.17, ...)
             if (!RendererPolicy.apply(activity, minecraftVersion)) return
+
+            // VulkanMod brings its own LWJGL 3.3.x binding: pick the matching launcher component now, so a
+            // mismatch stops here with an explanation instead of crashing inside Minecraft with
+            // "NoSuchFieldError: sun.misc.Unsafe UNSAFE" (see VulkanModSupport).
+            if (!prepareVulkanMod(activity, version, minecraftVersion)) return
 
             // 26.3+ (SDL3) and the Vulkan backend never go through MinecraftGLSurface's GLFW option pass, so a
             // frame limit the game saved itself (60 FPS with V-Sync, or a panel rate) is repaired here.
