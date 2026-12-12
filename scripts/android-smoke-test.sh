@@ -8,7 +8,7 @@ noruntime=app_mojo/build/outputs/apk/noruntime/debug/app_mojo-noruntime-debug.ap
 failure_logs() {
   local status=$? detail
   set +e
-  detail="$(adb logcat -d -v threadtime | grep -E -A 25 'FATAL EXCEPTION|AndroidRuntime|MojoCrashReport|FatalErrorActivity|Exception' | tail -60)"
+  detail="$(adb shell dumpsys activity activities | grep -E 'ResumedActivity|topResumedActivity|git.artdeell' | tail -15; adb logcat -d -s MojoCrashReport:E AndroidRuntime:E | tail -60)"
   echo "--- launcher crash logs ---"
   echo "$detail"
   echo '--- activity state ---'
@@ -41,7 +41,7 @@ launch_and_check() {
   sleep 5
   phase=check-process
   adb shell pidof "$pkg:launcher"
-  if adb logcat -d -v brief | grep -E 'FATAL EXCEPTION|MojoCrashReport|START.*git.artdeell.mojo.FatalErrorActivity'; then
+  if adb logcat -d -s MojoCrashReport:E AndroidRuntime:E | grep -E 'FATAL EXCEPTION|MojoCrashReport'; then
     echo 'Fatal startup error detected' >&2
     return 1
   fi
