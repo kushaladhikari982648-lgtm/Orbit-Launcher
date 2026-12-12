@@ -30,6 +30,8 @@ import java.net.URLEncoder;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
 import java.util.Locale;
 
 import git.artdeell.mojo.MojoApplication;
@@ -210,6 +212,7 @@ public class ModsDownloadFragment extends Fragment {
                 JsonArray versions = json(address).getAsJsonArray();
                 List<String> labels = new ArrayList<>();
                 List<JsonObject> files = new ArrayList<>();
+                List<JsonObject> versionData = new ArrayList<>();
                 for (JsonElement element : versions) {
                     JsonObject version = element.getAsJsonObject();
                     JsonArray candidates = version.getAsJsonArray("files");
@@ -222,13 +225,14 @@ public class ModsDownloadFragment extends Fragment {
                     if (!file.has("hashes") || !file.getAsJsonObject("hashes").has("sha512")) continue;
                     labels.add(version.get("name").getAsString() + "\nMinecraft " + version.getAsJsonArray("game_versions") + " · " + version.getAsJsonArray("loaders"));
                     files.add(file);
+                    versionData.add(version);
                 }
                 Tools.runOnUiThread(() -> {
                     if (getView() != view || request != requestId) return;
                     ((TextView) view.findViewById(R.id.mods_status)).setText("");
                     if (labels.isEmpty()) { status(view, getString(R.string.mods_no_versions)); return; }
                     new AlertDialog.Builder(requireContext()).setTitle(R.string.mods_choose_version)
-                            .setItems(labels.toArray(new String[0]), (dialog, which) -> confirmInstall(view, files.get(which), type))
+                            .setItems(labels.toArray(new String[0]), (dialog, which) -> loadDependenciesAndConfirm(view, files.get(which), versionData.get(which), type))
                             .setNegativeButton(android.R.string.cancel, null).show();
                 });
             } catch (Exception e) {
@@ -240,13 +244,73 @@ public class ModsDownloadFragment extends Fragment {
         });
     }
 
-    private void confirmInstall(View view, JsonObject file, int type) {
+    private void loadDependenciesAndConfirm(View view, JsonObject file, JsonObject version, int type) {
+        if (type != 0) { confirmInstall(view, file, type, ""); return; }
+        final int request = ++requestId;
+        status(view, getString(R.string.mods_loading_dependencies));
+        MojoApplication.sExecutorService.execute(() -> {
+            String summary;
+            try { summary = dependencySummary(version, view.getResources()); }
+            catch (Exception e) { summary = view.getContext().getString(R.string.mods_dependencies_unavailable); }
+            final String result = summary;
+            Tools.runOnUiThread(() -> {
+                if (getView() != view || request != requestId) return;
+                ((TextView) view.findViewById(R.id.mods_status)).setText("");
+                confirmInstall(view, file, type, result);
+            });
+        });
+    }
+
+    private String dependencySummary(JsonObject version, android.content.res.Resources resources) {
+        if (!version.has("dependencies") || !version.get("dependencies").isJsonArray())
+            return resources.getString(R.string.mods_dependencies_unavailable);
+        JsonArray dependencies = version.getAsJsonArray("dependencies");
+        if (dependencies.size() == 0) return resources.getString(R.string.mods_dependencies_none);
+        JsonArray ids = new JsonArray();
+        for (JsonElement entry : dependencies) {
+            if (ids.size() >= 40) break;
+            if (!entry.isJsonObject()) continue;
+            JsonObject dep = entry.getAsJsonObject();
+            if (dep.has("project_id") && !dep.get("project_id").isJsonNull()) ids.add(dep.get("project_id").getAsString());
+        }
+        Map<String, String> titles = new HashMap<>();
+        if (ids.size() > 0) {
+            try {
+                JsonArray projects = json("https://api.modrinth.com/v2/projects?ids=" + URLEncoder.encode(ids.toString(), "UTF-8")).getAsJsonArray();
+                for (JsonElement item : projects) {
+                    JsonObject project = item.getAsJsonObject();
+                    titles.put(project.get("id").getAsString(), project.get("title").getAsString());
+                }
+            } catch (Exception ignored) { }
+        }
+        StringBuilder result = new StringBuilder(resources.getString(R.string.mods_dependencies_heading));
+        int count = 0;
+        for (JsonElement entry : dependencies) {
+            if (count++ >= 40) { result.append("\n…"); break; }
+            if (!entry.isJsonObject()) continue;
+            JsonObject dep = entry.getAsJsonObject();
+            String kind = dep.has("dependency_type") && !dep.get("dependency_type").isJsonNull() ? dep.get("dependency_type").getAsString() : "unknown";
+            if (kind.length() > 40) kind = kind.substring(0, 40);
+            String projectId = dep.has("project_id") && !dep.get("project_id").isJsonNull() ? dep.get("project_id").getAsString() : null;
+            String name = projectId == null ? null : titles.get(projectId);
+            if (name == null) name = projectId == null ? "" : "Project " + projectId;
+            if (name.isEmpty() && dep.has("file_name") && !dep.get("file_name").isJsonNull()) name = dep.get("file_name").getAsString();
+            if (name.isEmpty() && dep.has("version_id") && !dep.get("version_id").isJsonNull()) name = "Version " + dep.get("version_id").getAsString();
+            if (name.isEmpty()) name = "Unknown";
+            if (name.length() > 120) name = name.substring(0, 120) + "…";
+            result.append("\n• ").append(kind).append(": ").append(name);
+        }
+        result.append("\n\n").append(resources.getString(R.string.mods_dependencies_manual));
+        return result.toString();
+    }
+
+    private void confirmInstall(View view, JsonObject file, int type, String dependencyInfo) {
         Instance instance = Instances.loadSelectedInstance();
         if (instance == null) { status(view, getString(R.string.no_instance)); return; }
         String filename = file.get("filename").getAsString();
         File destination = new File(instance.getGameDirectory(), FOLDERS[type]);
         new AlertDialog.Builder(requireContext()).setTitle(R.string.mods_confirm_title)
-                .setMessage(getString(R.string.mods_confirm, filename, FOLDERS[type]))
+                .setMessage(getString(R.string.mods_confirm, filename, FOLDERS[type]) + (dependencyInfo.isEmpty() ? "" : "\n\n" + dependencyInfo))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.mods_install, (dialog, which) -> install(view, destination, filename,
                         file.get("url").getAsString(), file.getAsJsonObject("hashes").get("sha512").getAsString(), type))

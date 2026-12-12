@@ -94,6 +94,12 @@ class LauncherWorkspaceTest(unittest.TestCase):
         ids = [node.get(ANDROID_ID, '').removeprefix('@+id/') for node in layout.iter()]
         self.assertIn('download_project_icon', ids)
 
+    def test_dependency_disclosure_before_install(self):
+        source = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/fragments/ModsDownloadFragment.java').read_text()
+        for token in ('versionData.get(which)', 'loadDependenciesAndConfirm', 'dependencySummary',
+                      'dependency_type', 'mods_dependencies_manual', 'mods_dependencies_unavailable'):
+            self.assertIn(token, source)
+
     def test_mod_download_checks_integrity(self):
         source = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/fragments/ModsDownloadFragment.java').read_text()
         for check in ('SHA-512', 'cdn.modrinth.com', 'target.exists()', 'getGameDirectory()', 'mods_confirm'):

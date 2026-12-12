@@ -79,4 +79,9 @@
     <string name="installed_content_empty">No files found in %1$s.</string>
     <string name="installed_content_count">%1$s — %2$d files</string>
     <string name="download_version_hint">MC version</string>
+    <string name="mods_loading_dependencies">Checking dependencies…</string>
+    <string name="mods_dependencies_heading">Dependencies reported by Modrinth:</string>
+    <string name="mods_dependencies_none">Modrinth reports no dependencies for this version.</string>
+    <string name="mods_dependencies_unavailable">Dependency information is unavailable. Check the project page before installing.</string>
+    <string name="mods_dependencies_manual">Dependencies are not installed automatically. Check versions and install required dependencies separately.</string>
 </resources>
