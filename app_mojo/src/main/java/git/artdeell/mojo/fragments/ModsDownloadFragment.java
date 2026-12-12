@@ -37,6 +37,7 @@ import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.instances.Instance;
 import git.artdeell.mojo.instances.Instances;
+import git.artdeell.mojo.modding.browser.ProjectResultsAdapter;
 
 /** Searches Modrinth and installs a selected download into the active profile. */
 public class ModsDownloadFragment extends Fragment {
@@ -44,6 +45,7 @@ public class ModsDownloadFragment extends Fragment {
     private int requestId;
     private int offset;
     private String activeQuery = "";
+    private String activeVersion = "";
     private static final int PAGE_SIZE = 30;
     private static final String[] TYPES = {"mod", "resourcepack", "shader"};
     private static final String[] FOLDERS = {"mods", "resourcepacks", "shaderpacks"};
@@ -64,6 +66,12 @@ public class ModsDownloadFragment extends Fragment {
         view.findViewById(R.id.mods_search).setOnClickListener(v -> search(view, query.getText().toString()));
         query.setOnEditorActionListener((v, action, event) -> {
             if (action != EditorInfo.IME_ACTION_SEARCH) return false;
+            search(view, query.getText().toString());
+            return true;
+        });
+        EditText versionInput = view.findViewById(R.id.download_game_version);
+        versionInput.setOnEditorActionListener((v, action, event) -> {
+            if (action != EditorInfo.IME_ACTION_SEARCH && action != EditorInfo.IME_ACTION_DONE) return false;
             search(view, query.getText().toString());
             return true;
         });
@@ -128,12 +136,14 @@ public class ModsDownloadFragment extends Fragment {
     private void search(View view, String query) {
         offset = 0;
         activeQuery = query;
+        activeVersion = ((EditText) view.findViewById(R.id.download_game_version)).getText().toString().trim();
         searchPage(view);
     }
 
     private void searchPage(View view) {
         final int pageOffset = offset;
         final String query = activeQuery;
+        final String version = activeVersion;
         view.findViewById(R.id.download_previous).setEnabled(false);
         view.findViewById(R.id.download_next).setEnabled(false);
         final int request = ++requestId;
@@ -143,27 +153,36 @@ public class ModsDownloadFragment extends Fragment {
         ((ListView) view.findViewById(R.id.mods_results)).setAdapter(null);
         MojoApplication.sExecutorService.execute(() -> {
             try {
+                JsonArray facets = new JsonArray();
+                JsonArray typeFacet = new JsonArray();
+                typeFacet.add("project_type:" + TYPES[type]);
+                facets.add(typeFacet);
+                if (!version.isEmpty()) {
+                    JsonArray versionFacet = new JsonArray();
+                    versionFacet.add("versions:" + version);
+                    facets.add(versionFacet);
+                }
                 String address = "https://api.modrinth.com/v2/search?limit=" + PAGE_SIZE + "&offset=" + pageOffset + "&facets=" +
-                        URLEncoder.encode("[[\"project_type:" + TYPES[type] + "\"]]", "UTF-8") + "&query=" + URLEncoder.encode(query, "UTF-8");
+                        URLEncoder.encode(facets.toString(), "UTF-8") + "&query=" + URLEncoder.encode(query, "UTF-8");
                 JsonObject response = json(address).getAsJsonObject();
                 JsonArray hits = response.getAsJsonArray("hits");
                 int total = response.get("total_hits").getAsInt();
-                List<String> titles = new ArrayList<>();
-                List<String> ids = new ArrayList<>();
+                List<ProjectResultsAdapter.Project> projects = new ArrayList<>();
                 for (JsonElement hit : hits) {
                     JsonObject item = hit.getAsJsonObject();
-                    titles.add(item.get("title").getAsString() + "\n" + item.get("description").getAsString());
-                    ids.add(item.get("project_id").getAsString());
+                    String iconUrl = item.has("icon_url") && !item.get("icon_url").isJsonNull() ? item.get("icon_url").getAsString() : null;
+                    projects.add(new ProjectResultsAdapter.Project(item.get("project_id").getAsString(),
+                            item.get("title").getAsString(), item.get("description").getAsString(), iconUrl));
                 }
                 Tools.runOnUiThread(() -> {
                     if (getView() != view || request != requestId) return;
                     ListView list = view.findViewById(R.id.mods_results);
-                    list.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_list_item_1, titles));
-                    list.setOnItemClickListener((parent, row, position, id) -> versions(view, ids.get(position), type));
-                    ((TextView) view.findViewById(R.id.mods_status)).setText(titles.isEmpty()
-                            ? getString(R.string.mods_empty) : getString(R.string.download_page, pageOffset + 1, pageOffset + titles.size(), total));
+                    list.setAdapter(new ProjectResultsAdapter(requireContext(), projects));
+                    list.setOnItemClickListener((parent, row, position, id) -> versions(view, projects.get(position).id, type));
+                    ((TextView) view.findViewById(R.id.mods_status)).setText(projects.isEmpty()
+                            ? getString(R.string.mods_empty) : getString(R.string.download_page, pageOffset + 1, pageOffset + projects.size(), total));
                     view.findViewById(R.id.download_previous).setEnabled(pageOffset > 0);
-                    view.findViewById(R.id.download_next).setEnabled(pageOffset + titles.size() < total);
+                    view.findViewById(R.id.download_next).setEnabled(pageOffset + projects.size() < total);
                 });
             } catch (Exception e) {
                 Tools.runOnUiThread(() -> {
@@ -177,11 +196,18 @@ public class ModsDownloadFragment extends Fragment {
     }
 
     private void versions(View view, String projectId, int type) {
+        final String versionFilter = activeVersion;
         final int request = ++requestId;
         status(view, getString(R.string.mods_loading));
         MojoApplication.sExecutorService.execute(() -> {
             try {
-                JsonArray versions = json("https://api.modrinth.com/v2/project/" + URLEncoder.encode(projectId, "UTF-8") + "/version").getAsJsonArray();
+                String address = "https://api.modrinth.com/v2/project/" + URLEncoder.encode(projectId, "UTF-8") + "/version";
+                if (!versionFilter.isEmpty()) {
+                    JsonArray gameVersions = new JsonArray();
+                    gameVersions.add(versionFilter);
+                    address += "?game_versions=" + URLEncoder.encode(gameVersions.toString(), "UTF-8");
+                }
+                JsonArray versions = json(address).getAsJsonArray();
                 List<String> labels = new ArrayList<>();
                 List<JsonObject> files = new ArrayList<>();
                 for (JsonElement element : versions) {

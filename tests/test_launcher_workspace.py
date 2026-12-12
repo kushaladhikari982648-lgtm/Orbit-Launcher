@@ -83,6 +83,17 @@ class LauncherWorkspaceTest(unittest.TestCase):
         self.assertIn('download_previous', ids)
         self.assertIn('download_next', ids)
 
+    def test_download_project_icons_and_version_filter(self):
+        source = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/fragments/ModsDownloadFragment.java').read_text()
+        for token in ('icon_url', 'ProjectResultsAdapter', 'versions:', 'game_versions=', 'download_game_version'):
+            self.assertIn(token, source)
+        icon_loader = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/modding/browser/ProjectIconLoader.java').read_text()
+        for token in ('LruCache', 'MAX_IMAGE_BYTES', 'cdn.modrinth.com', 'current.getTag()', 'inSampleSize'):
+            self.assertIn(token, icon_loader)
+        layout = ET.parse(RES / 'layout/item_download_project.xml')
+        ids = [node.get(ANDROID_ID, '').removeprefix('@+id/') for node in layout.iter()]
+        self.assertIn('download_project_icon', ids)
+
     def test_mod_download_checks_integrity(self):
         source = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/fragments/ModsDownloadFragment.java').read_text()
         for check in ('SHA-512', 'cdn.modrinth.com', 'target.exists()', 'getGameDirectory()', 'mods_confirm'):
