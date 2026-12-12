@@ -10,6 +10,9 @@ ANDROID_ID = '{http://schemas.android.com/apk/res/android}id'
 
 class LauncherWorkspaceTest(unittest.TestCase):
     def test_all_main_menu_controls_exist_once_and_are_bound(self):
+        for layout in ('layout/activity_mojo_ui.xml', 'layout-land/activity_mojo_ui.xml'):
+            ids = [e.get(ANDROID_ID, '').removeprefix('@+id/') for e in ET.parse(RES / layout).iter()]
+            self.assertIn('launcher_background_video', ids)
         fragment = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/fragments/MainMenuFragment.java').read_text()
         for layout_path in (RES / 'layout/fragment_launcher.xml', RES / 'layout-land/fragment_launcher.xml'):
             ids = [element.get(ANDROID_ID, '').removeprefix('@+id/') for element in ET.parse(layout_path).iter()]
