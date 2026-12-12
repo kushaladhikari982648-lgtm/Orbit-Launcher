@@ -32,6 +32,19 @@ class LauncherWorkspaceTest(unittest.TestCase):
         activity = next(e for e in manifest.iter('activity') if e.get(ns + 'name') == '.LauncherActivity')
         self.assertEqual(activity.get(ns + 'screenOrientation'), 'landscape')
 
+    def test_download_types_and_storage_label(self):
+        source = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/fragments/ModsDownloadFragment.java').read_text()
+        self.assertIn('{"mod", "resourcepack", "shader"}', source)
+        self.assertIn('{"mods", "resourcepacks", "shaderpacks"}', source)
+        self.assertIn('type == 0 ? ".jar" : ".zip"', source)
+        provider = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/utils/scoped/FolderProvider.java').read_text()
+        self.assertIn('file.equals(BASE_DIR)', provider)
+        for path in RES.glob('values*/strings.xml'):
+            root = ET.parse(path)
+            label = root.find("string[@name='app_short_name']")
+            if label is not None:
+                self.assertEqual(label.text, 'Orbit Launcher', str(path))
+
     def test_mod_download_checks_integrity(self):
         source = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/fragments/ModsDownloadFragment.java').read_text()
         for check in ('SHA-512', 'cdn.modrinth.com', 'target.exists()', 'getGameDirectory()', 'mods_confirm'):

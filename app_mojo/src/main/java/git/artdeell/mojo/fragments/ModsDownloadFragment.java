@@ -7,6 +7,8 @@ import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.ListView;
 import android.widget.TextView;
+import android.widget.Spinner;
+import android.widget.AdapterView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -36,10 +38,12 @@ import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.instances.Instance;
 import git.artdeell.mojo.instances.Instances;
 
-/** Searches Modrinth and installs a selected version into the active profile. */
+/** Searches Modrinth and installs a selected download into the active profile. */
 public class ModsDownloadFragment extends Fragment {
     public static final String TAG = "ModsDownloadFragment";
     private int requestId;
+    private static final String[] TYPES = {"mod", "resourcepack", "shader"};
+    private static final String[] FOLDERS = {"mods", "resourcepacks", "shaderpacks"};
 
     public ModsDownloadFragment() { super(R.layout.fragment_mods_download); }
 
@@ -52,7 +56,16 @@ public class ModsDownloadFragment extends Fragment {
             search(view, query.getText().toString());
             return true;
         });
-        search(view, "");
+        Spinner types = view.findViewById(R.id.download_type);
+        ArrayAdapter<CharSequence> typesAdapter = ArrayAdapter.createFromResource(requireContext(), R.array.download_types, android.R.layout.simple_spinner_item);
+        typesAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        types.setAdapter(typesAdapter);
+        types.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> parent, View item, int position, long id) {
+                search(view, query.getText().toString());
+            }
+            @Override public void onNothingSelected(AdapterView<?> parent) { }
+        });
     }
 
     private void status(View view, String text) {
@@ -88,12 +101,14 @@ public class ModsDownloadFragment extends Fragment {
 
     private void search(View view, String query) {
         final int request = ++requestId;
+        final int type = ((Spinner) view.findViewById(R.id.download_type)).getSelectedItemPosition();
+        if (type < 0 || type >= TYPES.length) return;
         status(view, getString(R.string.mods_loading));
         ((ListView) view.findViewById(R.id.mods_results)).setAdapter(null);
         MojoApplication.sExecutorService.execute(() -> {
             try {
                 String address = "https://api.modrinth.com/v2/search?limit=30&facets=" +
-                        URLEncoder.encode("[[\"project_type:mod\"]]", "UTF-8") + "&query=" + URLEncoder.encode(query, "UTF-8");
+                        URLEncoder.encode("[[\"project_type:" + TYPES[type] + "\"]]", "UTF-8") + "&query=" + URLEncoder.encode(query, "UTF-8");
                 JsonArray hits = json(address).getAsJsonObject().getAsJsonArray("hits");
                 List<String> titles = new ArrayList<>();
                 List<String> ids = new ArrayList<>();
@@ -106,7 +121,7 @@ public class ModsDownloadFragment extends Fragment {
                     if (getView() != view || request != requestId) return;
                     ListView list = view.findViewById(R.id.mods_results);
                     list.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_list_item_1, titles));
-                    list.setOnItemClickListener((parent, row, position, id) -> versions(view, ids.get(position)));
+                    list.setOnItemClickListener((parent, row, position, id) -> versions(view, ids.get(position), type));
                     ((TextView) view.findViewById(R.id.mods_status)).setText(titles.isEmpty() ? R.string.mods_empty : R.string.mods_title);
                 });
             } catch (Exception e) {
@@ -118,7 +133,7 @@ public class ModsDownloadFragment extends Fragment {
         });
     }
 
-    private void versions(View view, String projectId) {
+    private void versions(View view, String projectId, int type) {
         final int request = ++requestId;
         status(view, getString(R.string.mods_loading));
         MojoApplication.sExecutorService.execute(() -> {
@@ -144,7 +159,7 @@ public class ModsDownloadFragment extends Fragment {
                     ((TextView) view.findViewById(R.id.mods_status)).setText("");
                     if (labels.isEmpty()) { status(view, getString(R.string.mods_no_versions)); return; }
                     new AlertDialog.Builder(requireContext()).setTitle(R.string.mods_choose_version)
-                            .setItems(labels.toArray(new String[0]), (dialog, which) -> confirmInstall(view, files.get(which)))
+                            .setItems(labels.toArray(new String[0]), (dialog, which) -> confirmInstall(view, files.get(which), type))
                             .setNegativeButton(android.R.string.cancel, null).show();
                 });
             } catch (Exception e) {
@@ -156,25 +171,25 @@ public class ModsDownloadFragment extends Fragment {
         });
     }
 
-    private void confirmInstall(View view, JsonObject file) {
+    private void confirmInstall(View view, JsonObject file, int type) {
         Instance instance = Instances.loadSelectedInstance();
         if (instance == null) { status(view, getString(R.string.no_instance)); return; }
         String filename = file.get("filename").getAsString();
-        File destination = new File(instance.getGameDirectory(), "mods");
+        File destination = new File(instance.getGameDirectory(), FOLDERS[type]);
         new AlertDialog.Builder(requireContext()).setTitle(R.string.mods_confirm_title)
-                .setMessage(getString(R.string.mods_confirm, filename))
+                .setMessage(getString(R.string.mods_confirm, filename, FOLDERS[type]))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.mods_install, (dialog, which) -> install(view, destination, filename,
-                        file.get("url").getAsString(), file.getAsJsonObject("hashes").get("sha512").getAsString()))
+                        file.get("url").getAsString(), file.getAsJsonObject("hashes").get("sha512").getAsString(), type))
                 .show();
     }
 
-    private void install(View view, File directory, String name, String url, String hash) {
+    private void install(View view, File directory, String name, String url, String hash, int type) {
         status(view, getString(R.string.mods_installing));
         MojoApplication.sExecutorService.execute(() -> {
             File temp = null;
             try {
-                if (!name.equals(new File(name).getName()) || !name.toLowerCase(Locale.ROOT).endsWith(".jar"))
+                if (!name.equals(new File(name).getName()) || !(name.toLowerCase(Locale.ROOT).endsWith(type == 0 ? ".jar" : ".zip")))
                     throw new IOException("Invalid mod filename");
                 if (!directory.isDirectory() && !directory.mkdirs()) throw new IOException("Cannot create mods folder");
                 File target = new File(directory, name);
