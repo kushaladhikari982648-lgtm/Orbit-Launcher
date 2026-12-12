@@ -39,7 +39,7 @@ import git.artdeell.mojo.utils.lifecycle.ContextAwareDoneListener;
 import git.artdeell.mojo.utils.lifecycle.ContextExecutor;
 import git.artdeell.mojo.modding.modpacks.imagecache.IconCacheJanitor;
 import git.artdeell.mojo.prefs.LauncherPreferences;
-import git.artdeell.mojo.prefs.screens.LauncherPreferenceFragment;
+import git.artdeell.mojo.prefs.screens.SettingsWorkspaceFragment;
 import git.artdeell.mojo.progresskeeper.ProgressKeeper;
 import git.artdeell.mojo.progresskeeper.TaskCountListener;
 import git.artdeell.mojo.services.ProgressServiceKeeper;
@@ -92,7 +92,7 @@ public class LauncherActivity extends BaseActivity {
         if(manager.isStateSaved()) return;
         Fragment fragment = manager.findFragmentById(mFragmentView.getId());
         if(fragment instanceof MainMenuFragment){
-            Tools.swapFragment(this, LauncherPreferenceFragment.class, SETTING_FRAGMENT_TAG, null);
+            Tools.swapFragment(this, SettingsWorkspaceFragment.class, SETTING_FRAGMENT_TAG, null);
         } else{
             // The setting button doubles as a home button now
             Tools.backToMainMenu(this);

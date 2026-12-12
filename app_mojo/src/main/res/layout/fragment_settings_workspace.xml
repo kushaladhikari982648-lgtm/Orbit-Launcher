@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="horizontal" android:background="@color/background_app" android:padding="6dp">
+    <ScrollView android:layout_width="144dp" android:layout_height="match_parent"
+        android:background="@drawable/launcher_workspace_card" android:fillViewport="true">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:padding="8dp">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/launcher_settings" android:textColor="#F4F5F7" android:textSize="16sp" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/settings_saved" android:textColor="#B8BEC8" android:textSize="11sp" android:paddingBottom="8dp" />
+            <Button android:id="@+id/settings_general" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="40dp" android:text="@string/settings_general" />
+            <Button android:id="@+id/settings_video" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="40dp" android:text="@string/preference_video_title" />
+            <Button android:id="@+id/settings_control" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="40dp" android:text="@string/preference_control_title" />
+            <Button android:id="@+id/settings_java" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="40dp" android:text="@string/preference_java_title" />
+            <Button android:id="@+id/settings_misc" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="40dp" android:text="@string/preference_misc_title" />
+            <Button android:id="@+id/settings_experimental" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="40dp" android:text="@string/preference_experimental_title" />
+        </LinearLayout>
+    </ScrollView>
+    <FrameLayout android:id="@+id/settings_content" android:layout_width="0dp" android:layout_weight="1"
+        android:layout_height="match_parent" android:layout_marginStart="8dp"
+        android:background="@drawable/launcher_workspace_card" />
+</LinearLayout>

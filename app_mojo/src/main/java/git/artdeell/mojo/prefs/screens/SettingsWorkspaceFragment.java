@@ -1,0 +1,75 @@
+package git.artdeell.mojo.prefs.screens;
+
+import android.os.Bundle;
+import android.view.View;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
+import androidx.preference.Preference;
+import androidx.preference.PreferenceFragmentCompat;
+
+import git.artdeell.mojo.R;
+
+/** Tabbed host for the launcher's existing preference screens. */
+public class SettingsWorkspaceFragment extends Fragment implements PreferenceFragmentCompat.OnPreferenceStartFragmentCallback {
+    private static final String SELECTED = "selected_settings_tab";
+    @SuppressWarnings("unchecked")
+    private static final Class<? extends Fragment>[] SCREENS = new Class[]{
+            LauncherPreferenceFragment.class, LauncherPreferenceVideoFragment.class,
+            LauncherPreferenceControlFragment.class, LauncherPreferenceJavaFragment.class,
+            LauncherPreferenceMiscellaneousFragment.class, LauncherPreferenceExperimentalFragment.class
+    };
+    private static final int[] BUTTONS = {
+            R.id.settings_general, R.id.settings_video, R.id.settings_control,
+            R.id.settings_java, R.id.settings_misc, R.id.settings_experimental
+    };
+    private int selected;
+
+    public SettingsWorkspaceFragment() { super(R.layout.fragment_settings_workspace); }
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        if (savedInstanceState != null) selected = savedInstanceState.getInt(SELECTED, 0);
+        if (selected < 0 || selected >= SCREENS.length) selected = 0;
+        for (int i = 0; i < BUTTONS.length; i++) {
+            final int tab = i;
+            view.findViewById(BUTTONS[i]).setOnClickListener(v -> selectTab(tab));
+        }
+        if (getChildFragmentManager().findFragmentById(R.id.settings_content) == null) selectTab(selected);
+        else updateSelection();
+    }
+
+    private void updateSelection() {
+        View view = getView();
+        if (view == null) return;
+        for (int i = 0; i < BUTTONS.length; i++) {
+            view.findViewById(BUTTONS[i]).setSelected(i == selected);
+            view.findViewById(BUTTONS[i]).setAlpha(i == selected ? 1f : 0.65f);
+        }
+    }
+
+    private void selectTab(int index) {
+        if (getChildFragmentManager().isStateSaved()) return;
+        selected = index;
+        updateSelection();
+        getChildFragmentManager().beginTransaction().setReorderingAllowed(true)
+                .replace(R.id.settings_content, SCREENS[index], null).commit();
+    }
+
+    @Override
+    public boolean onPreferenceStartFragment(@NonNull PreferenceFragmentCompat caller, @NonNull Preference preference) {
+        String className = preference.getFragment();
+        for (int i = 0; i < SCREENS.length; i++) {
+            if (SCREENS[i].getName().equals(className)) { selectTab(i); return true; }
+        }
+        return false;
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(SELECTED, selected);
+    }
+}

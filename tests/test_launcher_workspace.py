@@ -45,6 +45,20 @@ class LauncherWorkspaceTest(unittest.TestCase):
             if label is not None:
                 self.assertEqual(label.text, 'Orbit Launcher', str(path))
 
+    def test_settings_categories_and_download_buttons_are_wired(self):
+        settings = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/prefs/screens/SettingsWorkspaceFragment.java').read_text()
+        layout = ET.parse(RES / 'layout/fragment_settings_workspace.xml')
+        ids = [node.get(ANDROID_ID, '').removeprefix('@+id/') for node in layout.iter()]
+        for name in ('settings_general', 'settings_video', 'settings_control', 'settings_java', 'settings_misc', 'settings_experimental'):
+            self.assertIn(name, ids)
+            self.assertIn('R.id.' + name, settings)
+        downloads = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/fragments/ModsDownloadFragment.java').read_text()
+        layout = ET.parse(RES / 'layout/fragment_mods_download.xml')
+        ids = [node.get(ANDROID_ID, '').removeprefix('@+id/') for node in layout.iter()]
+        for name in ('download_mods', 'download_modpacks', 'download_resources', 'download_shaders'):
+            self.assertIn(name, ids)
+            self.assertIn('R.id.' + name, downloads)
+
     def test_mod_download_checks_integrity(self):
         source = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/fragments/ModsDownloadFragment.java').read_text()
         for check in ('SHA-512', 'cdn.modrinth.com', 'target.exists()', 'getGameDirectory()', 'mods_confirm'):

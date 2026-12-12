@@ -60,8 +60,21 @@ public class ModsDownloadFragment extends Fragment {
         ArrayAdapter<CharSequence> typesAdapter = ArrayAdapter.createFromResource(requireContext(), R.array.download_types, android.R.layout.simple_spinner_item);
         typesAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         types.setAdapter(typesAdapter);
+        int[] categoryButtons = {R.id.download_mods, R.id.download_resources, R.id.download_shaders};
+        for (int i = 0; i < categoryButtons.length; i++) {
+            final int index = i;
+            view.findViewById(categoryButtons[i]).setOnClickListener(v -> {
+                if (types.getSelectedItemPosition() == index) search(view, query.getText().toString());
+                else types.setSelection(index);
+            });
+        }
+        view.findViewById(R.id.download_modpacks).setOnClickListener(v ->
+                Tools.swapFragment(requireActivity(), SearchModFragment.class, SearchModFragment.TAG, null));
         types.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(AdapterView<?> parent, View item, int position, long id) {
+                for (int i = 0; i < categoryButtons.length; i++) {
+                    view.findViewById(categoryButtons[i]).setAlpha(i == position ? 1f : 0.65f);
+                }
                 search(view, query.getText().toString());
             }
             @Override public void onNothingSelected(AdapterView<?> parent) { }

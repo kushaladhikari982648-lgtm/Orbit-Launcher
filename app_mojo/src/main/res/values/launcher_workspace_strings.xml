@@ -53,4 +53,10 @@
         <item>Resource packs</item>
         <item>Shaders</item>
     </string-array>
+    <string name="settings_general">General</string>
+    <string name="settings_saved">Changes save automatically</string>
+    <string name="downloads_mods">Mods</string>
+    <string name="downloads_resourcepacks">Resource packs</string>
+    <string name="downloads_shaders">Shaders</string>
+    <string name="downloads_modpacks">Modpacks</string>
 </resources>

@@ -23,7 +23,7 @@ import com.kdt.mcgui.mcVersionSpinner;
 import git.artdeell.mojo.CustomControlsActivity;
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.LauncherActivity;
-import git.artdeell.mojo.prefs.screens.LauncherPreferenceFragment;
+import git.artdeell.mojo.prefs.screens.SettingsWorkspaceFragment;
 import git.artdeell.mojo.prefs.LauncherPreferences;
 
 import git.artdeell.mojo.Tools;
@@ -77,7 +77,7 @@ public class MainMenuFragment extends Fragment {
             view.findViewById(R.id.modpacks_button).setOnClickListener(v ->
                     Tools.swapFragment(requireActivity(), SearchModFragment.class, SearchModFragment.TAG, null));
             view.findViewById(R.id.settings_button).setOnClickListener(v ->
-                    Tools.swapFragment(requireActivity(), LauncherPreferenceFragment.class, LauncherActivity.SETTING_FRAGMENT_TAG, null));
+                    Tools.swapFragment(requireActivity(), SettingsWorkspaceFragment.class, LauncherActivity.SETTING_FRAGMENT_TAG, null));
             view.findViewById(R.id.tools_button).setOnClickListener(v ->
                     toolsPanel.setVisibility(toolsPanel.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
         }
