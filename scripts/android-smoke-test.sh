@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs against a fresh CI emulator, not a user's device: the uninstall clears emulator-only data.
-set -euo pipefail
+set -Eeuo pipefail
 pkg=git.artdeell.mjlaunch.debug
 full=app_mojo/build/outputs/apk/full/debug/app_mojo-full-debug.apk
 noruntime=app_mojo/build/outputs/apk/noruntime/debug/app_mojo-noruntime-debug.apk
