@@ -17,6 +17,7 @@ import java.util.concurrent.TimeUnit;
 
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
+import git.artdeell.mojo.prefs.LauncherPreferences;
 
 /** Small bounded cache and worker pool for Modrinth project thumbnails. */
 public final class ProjectIconLoader {
@@ -34,7 +35,7 @@ public final class ProjectIconLoader {
     public static void load(ImageView image, String address) {
         image.setTag(address);
         image.setImageResource(R.drawable.orbit_modern_mods);
-        if (address == null || address.isEmpty()) return;
+        if (LauncherPreferences.PREF_LOW_END_MODE || address == null || address.isEmpty()) return;
         Bitmap cached = CACHE.get(address);
         if (cached != null) { image.setImageBitmap(cached); return; }
         WeakReference<ImageView> target = new WeakReference<>(image);

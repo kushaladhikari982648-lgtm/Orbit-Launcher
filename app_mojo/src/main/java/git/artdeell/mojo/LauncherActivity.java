@@ -8,10 +8,12 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.net.Uri;
 import android.system.Os;
 import android.view.View;
 import android.widget.ImageButton;
 import android.widget.Toast;
+import android.widget.VideoView;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -54,6 +56,9 @@ public class LauncherActivity extends BaseActivity {
     private FragmentContainerView mFragmentView;
     private ImageButton mSettingsButton;
     private ProgressLayout mProgressLayout;
+    private VideoView mBackgroundVideo;
+    private String mActiveBackground;
+    private boolean mForeground;
     private ProgressServiceKeeper mProgressServiceKeeper;
     private NotificationManager mNotificationManager;
     private static ActivityResultLauncher<String> mRequestPermissionLauncher;
@@ -62,6 +67,8 @@ public class LauncherActivity extends BaseActivity {
     private final FragmentManager.FragmentLifecycleCallbacks mFragmentCallbackListener = new FragmentManager.FragmentLifecycleCallbacks() {
         @Override
         public void onFragmentResumed(@NonNull FragmentManager fm, @NonNull Fragment f) {
+            if (fm != getSupportFragmentManager()) return;
+            applyLauncherBackground();
             mSettingsButton.setImageDrawable(ContextCompat.getDrawable(getBaseContext(), f instanceof MainMenuFragment
                     ? R.drawable.ic_px_sliders : R.drawable.ic_px_home));
         }
@@ -208,11 +215,15 @@ public class LauncherActivity extends BaseActivity {
     protected void onResume() {
         super.onResume();
         ContextExecutor.setActivity(this);
+        mForeground = true;
+        applyLauncherBackground();
         InstanceInstaller.postInstallCheck(this);
     }
 
     @Override
     protected void onPause() {
+        mForeground = false;
+        if (mBackgroundVideo != null) mBackgroundVideo.pause();
         super.onPause();
         ContextExecutor.clearActivity();
     }
@@ -225,6 +236,7 @@ public class LauncherActivity extends BaseActivity {
 
     @Override
     protected void onDestroy() {
+        if (mBackgroundVideo != null) mBackgroundVideo.stopPlayback();
         super.onDestroy();
         mProgressLayout.cleanUpObservers();
         ProgressKeeper.removeTaskCountListener(mProgressLayout);
@@ -323,7 +335,45 @@ public class LauncherActivity extends BaseActivity {
     }
 
     /** Stuff all the view boilerplate here */
+    public void applyLauncherBackground() {
+        if (mBackgroundVideo == null || mFragmentView == null) return;
+        Fragment current = getSupportFragmentManager().findFragmentById(R.id.container_fragment);
+        String uri = LauncherPreferences.DEFAULT_PREF.getString("launcher_video_background", "");
+        if (!mForeground || !(current instanceof MainMenuFragment) || LauncherPreferences.PREF_LOW_END_MODE || uri.isEmpty()) {
+            mBackgroundVideo.stopPlayback();
+            mBackgroundVideo.setVisibility(View.GONE);
+            mActiveBackground = null;
+            return;
+        }
+        try {
+            Uri parsed = Uri.parse(uri);
+            if (!"content".equals(parsed.getScheme())) throw new IllegalArgumentException("Invalid video URI");
+            if (!uri.equals(mActiveBackground)) {
+                mBackgroundVideo.stopPlayback();
+                mActiveBackground = uri;
+                mBackgroundVideo.setVideoURI(parsed);
+            }
+            mBackgroundVideo.setVisibility(View.VISIBLE);
+            mBackgroundVideo.start();
+        } catch (RuntimeException e) {
+            mActiveBackground = null;
+            mBackgroundVideo.setVisibility(View.GONE);
+            Toast.makeText(this, R.string.launcher_video_error, Toast.LENGTH_LONG).show();
+        }
+    }
+
     private void bindViews(){
+        mBackgroundVideo = findViewById(R.id.launcher_background_video);
+        mBackgroundVideo.setOnPreparedListener(player -> {
+            player.setLooping(true);
+            player.setVolume(0f, 0f);
+        });
+        mBackgroundVideo.setOnErrorListener((player, what, extra) -> {
+            mActiveBackground = null;
+            mBackgroundVideo.setVisibility(View.GONE);
+            Toast.makeText(this, R.string.launcher_video_error, Toast.LENGTH_LONG).show();
+            return true;
+        });
         mFragmentView = findViewById(R.id.container_fragment);
         mSettingsButton = findViewById(R.id.setting_button);
         mProgressLayout = findViewById(R.id.progress_layout);

@@ -22,6 +22,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.util.Log;
+import android.view.Display;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
@@ -117,6 +118,7 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        applyRefreshRatePreference();
         instance = Instances.loadSelectedInstance();
         account = Accounts.getCurrent();
         if(instance == null) {
@@ -325,9 +327,39 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
         mLoadingScreen = findViewById(R.id.main_loading_screen);
     }
 
+    private void applyRefreshRatePreference() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return;
+        try {
+            Display display = getWindowManager().getDefaultDisplay();
+            if (display == null) return;
+            int modeId = 0;
+            if (LauncherPreferences.PREF_HIGH_REFRESH) {
+                Display.Mode current = display.getMode();
+                Display.Mode[] modes = display.getSupportedModes();
+                int[] ids = new int[modes.length], widths = new int[modes.length], heights = new int[modes.length];
+                float[] rates = new float[modes.length];
+                for (int i = 0; i < modes.length; i++) {
+                    ids[i] = modes[i].getModeId();
+                    widths[i] = modes[i].getPhysicalWidth();
+                    heights[i] = modes[i].getPhysicalHeight();
+                    rates[i] = modes[i].getRefreshRate();
+                }
+                modeId = RefreshRatePolicy.highestMatchingMode(current.getPhysicalWidth(), current.getPhysicalHeight(), ids, widths, heights, rates);
+            }
+            WindowManager.LayoutParams attrs = getWindow().getAttributes();
+            if (attrs.preferredDisplayModeId != modeId) {
+                attrs.preferredDisplayModeId = modeId;
+                getWindow().setAttributes(attrs);
+            }
+        } catch (RuntimeException e) {
+            Log.w("GameActivity", "Could not request a refresh mode", e);
+        }
+    }
+
     @Override
     public void onResume() {
         super.onResume();
+        applyRefreshRatePreference();
         ContextExecutor.setActivity(this);
         if(PREF_ENABLE_GYRO) mGyroControl.enable();
         PLATFORM.setHovered(true);
@@ -369,6 +401,7 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
     @Override
     public void onConfigurationChanged(@NonNull Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
+        applyRefreshRatePreference();
 
         if(mGyroControl != null) mGyroControl.updateOrientation();
         // Layout resize is practically guaranteed on a configuration change, and `onConfigurationChanged`

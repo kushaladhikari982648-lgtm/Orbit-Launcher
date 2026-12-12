@@ -4,7 +4,7 @@
     android:id="@+id/fragment_menu_main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/background_app"
+    android:background="@android:color/transparent"
     android:fillViewport="true">
 
     <LinearLayout
@@ -106,6 +106,12 @@
                 android:layout_width="match_parent"
                 android:drawableStart="@drawable/ic_px_sharelog"
                 android:text="@string/main_share_logs" />
+            <com.kdt.mcgui.LauncherMenuButton
+                android:id="@+id/background_video_button"
+                style="@style/LauncherMenuButton.Universal"
+                android:layout_width="match_parent"
+                android:drawableStart="@drawable/ic_px_image"
+                android:text="@string/launcher_video_background" />
             <com.kdt.mcgui.LauncherMenuButton
                 android:id="@+id/news_button"
                 style="@style/LauncherMenuButton.Universal"

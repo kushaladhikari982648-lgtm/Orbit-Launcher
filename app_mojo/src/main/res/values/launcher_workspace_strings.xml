@@ -85,4 +85,12 @@
     <string name="mods_dependencies_none">Modrinth reports no dependencies for this version.</string>
     <string name="mods_dependencies_unavailable">Dependency information is unavailable. Check the project page before installing.</string>
     <string name="mods_dependencies_manual">Dependencies are not installed automatically. Check versions and install required dependencies separately.</string>
+    <string name="high_refresh_title">Request highest refresh rate</string>
+    <string name="high_refresh_summary">Ask Android for the fastest display mode at the current resolution while playing. The device may ignore this request; it does not change the game FPS limit.</string>
+    <string name="low_end_title">Low-end launcher mode</string>
+    <string name="low_end_summary">Reduce launcher background work by pausing video backgrounds and not loading download thumbnails. Does not change game resolution, memory, or FPS.</string>
+    <string name="launcher_video_background">Video background</string>
+    <string name="launcher_video_choose">Choose a video</string>
+    <string name="launcher_video_remove">Remove video</string>
+    <string name="launcher_video_error">Unable to play the selected video. Choose a supported video and allow access.</string>
 </resources>

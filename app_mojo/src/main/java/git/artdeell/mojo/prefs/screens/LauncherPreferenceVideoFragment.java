@@ -53,6 +53,8 @@ public class LauncherPreferenceVideoFragment extends LauncherPreferenceFragment 
             resolutionSeekbar.setValue(resolution);
         }
 
+        requirePreference("high_refresh_rate", SwitchPreferenceCompat.class).setVisible(Build.VERSION.SDK_INT >= Build.VERSION_CODES.M);
+
         // Sustained performance is only available since Nougat
         SwitchPreferenceCompat sustainedPerfSwitch = requirePreference("sustainedPerformance",
                 SwitchPreferenceCompat.class);

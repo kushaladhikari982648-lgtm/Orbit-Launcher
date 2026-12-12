@@ -32,6 +32,10 @@
             />
 
         <androidx.preference.SwitchPreferenceCompat
+            android:key="high_refresh_rate" android:defaultValue="false"
+            android:title="@string/high_refresh_title" android:summary="@string/high_refresh_summary" />
+
+        <androidx.preference.SwitchPreferenceCompat
             android:title="@string/preference_sustained_performance_title"
             android:summary="@string/preference_sustained_performance_description"
             android:key="sustainedPerformance"

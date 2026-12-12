@@ -10,6 +10,7 @@ import static git.artdeell.mojo.CallbackBridge.windowWidth;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
+import android.hardware.display.DisplayManager;
 import android.os.Build;
 import android.util.AttributeSet;
 import android.util.Log;
@@ -76,6 +77,30 @@ public class GameView extends FrameLayout implements PlatformGrabListener, Surfa
         setFocusable(true);
         setFocusableInTouchMode(true);
         Platform.addGrabListener(this);
+    }
+
+    private final DisplayManager.DisplayListener mDisplayListener = new DisplayManager.DisplayListener() {
+        @Override public void onDisplayAdded(int displayId) { }
+        @Override public void onDisplayRemoved(int displayId) { }
+        @Override public void onDisplayChanged(int displayId) {
+            if (mSurface == null) return;
+            Display display = mSurface.getDisplay();
+            if (display != null && display.getDisplayId() == displayId && Math.abs(display.getRefreshRate() - windowRate) > 0.1f) {
+                refreshSize();
+            }
+        }
+    };
+
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        DisplayManager manager = (DisplayManager) getContext().getSystemService(Context.DISPLAY_SERVICE);
+        if (manager != null) manager.registerDisplayListener(mDisplayListener, null);
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        DisplayManager manager = (DisplayManager) getContext().getSystemService(Context.DISPLAY_SERVICE);
+        if (manager != null) manager.unregisterDisplayListener(mDisplayListener);
+        super.onDetachedFromWindow();
     }
 
     // This is required to actually get the CursorView object

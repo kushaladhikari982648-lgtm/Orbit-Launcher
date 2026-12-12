@@ -13,6 +13,8 @@ import android.widget.Toast;
 import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AlertDialog;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -44,6 +46,18 @@ public class MainMenuFragment extends Fragment {
     private final ActivityResultLauncher<Object> mModInstallerLauncher =
             registerForActivityResult(new OpenDocumentWithExtension("jar"), (data)->{
                 if(data != null) Tools.launchModInstaller(requireContext(), data);
+            });
+
+    private final ActivityResultLauncher<String[]> mBackgroundPicker = registerForActivityResult(
+            new ActivityResultContracts.OpenDocument(), uri -> {
+                if (uri == null) return;
+                try {
+                    requireContext().getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    LauncherPreferences.DEFAULT_PREF.edit().putString("launcher_video_background", uri.toString()).apply();
+                    ((LauncherActivity) requireActivity()).applyLauncherBackground();
+                } catch (SecurityException | IllegalArgumentException e) {
+                    Toast.makeText(requireContext(), R.string.launcher_video_error, Toast.LENGTH_LONG).show();
+                }
             });
 
     public MainMenuFragment(){
@@ -81,6 +95,16 @@ public class MainMenuFragment extends Fragment {
             view.findViewById(R.id.tools_button).setOnClickListener(v ->
                     toolsPanel.setVisibility(toolsPanel.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
         }
+
+        view.findViewById(R.id.background_video_button).setOnClickListener(v ->
+                new AlertDialog.Builder(requireContext()).setTitle(R.string.launcher_video_background)
+                        .setItems(new String[]{getString(R.string.launcher_video_choose), getString(R.string.launcher_video_remove)}, (dialog, which) -> {
+                            if (which == 0) mBackgroundPicker.launch(new String[]{"video/*"});
+                            else {
+                                LauncherPreferences.DEFAULT_PREF.edit().remove("launcher_video_background").apply();
+                                ((LauncherActivity) requireActivity()).applyLauncherBackground();
+                            }
+                        }).setNegativeButton(android.R.string.cancel, null).show());
 
         mNewsButton.setOnClickListener(v -> Tools.openURL(requireActivity(), Tools.URL_HOME));
         mDiscordButton.setOnClickListener(v -> Tools.openURL(requireActivity(), getString(R.string.social_media_invite)));

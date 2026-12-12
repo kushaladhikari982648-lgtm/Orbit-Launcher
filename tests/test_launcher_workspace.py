@@ -126,6 +126,23 @@ class LauncherWorkspaceTest(unittest.TestCase):
             for control in controls:
                 self.assertIn(control, ids, name)
 
+    def test_video_background_and_refresh_controls(self):
+        for layout in ('layout/fragment_launcher.xml', 'layout-land/fragment_launcher.xml'):
+            ids = [e.get(ANDROID_ID, '').removeprefix('@+id/') for e in ET.parse(RES / layout).iter()]
+            self.assertIn('background_video_button', ids)
+        fragment = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/fragments/MainMenuFragment.java').read_text()
+        activity = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/LauncherActivity.java').read_text()
+        self.assertIn('takePersistableUriPermission', fragment)
+        self.assertIn('setLooping(true)', activity)
+        self.assertIn('setVolume(0f, 0f)', activity)
+        self.assertIn('PREF_LOW_END_MODE', activity)
+        game = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/game/GameActivity.java').read_text()
+        self.assertIn('RefreshRatePolicy.highestMatchingMode', game)
+        self.assertIn('PREF_HIGH_REFRESH', game)
+        video = ET.parse(RES / 'xml/pref_video.xml')
+        names = [node.get('{http://schemas.android.com/apk/res/android}key') for node in video.iter()]
+        self.assertIn('high_refresh_rate', names)
+
     def test_mod_download_checks_integrity(self):
         source = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/fragments/ModsDownloadFragment.java').read_text()
         for check in ('SHA-512', 'cdn.modrinth.com', 'target.exists()', 'getGameDirectory()', 'mods_confirm'):
