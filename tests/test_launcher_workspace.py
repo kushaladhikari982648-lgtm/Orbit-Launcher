@@ -107,6 +107,8 @@ class LauncherWorkspaceTest(unittest.TestCase):
         self.assertIn('new OrbitPreferenceAdapter(preferenceScreen)', base)
         self.assertIn('super.onBindViewHolder(holder, position)', adapter)
         self.assertIn('SwitchCompat', adapter)
+        self.assertIn('orbit_seekbar_progress', adapter)
+        self.assertIn('SeekBar', adapter)
         self.assertIn('orbit_preference_row', adapter)
         layout = ET.parse(RES / 'layout/fragment_settings_workspace.xml')
         ids = [node.get(ANDROID_ID, '').removeprefix('@+id/') for node in layout.iter()]
