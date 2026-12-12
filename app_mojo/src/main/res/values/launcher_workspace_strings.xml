@@ -22,4 +22,29 @@
     <string name="mods_installed">Installed %1$s</string>
     <string name="mods_install_error">Download failed: %1$s</string>
     <string name="mods_no_versions">No downloadable versions found.</string>
+    <string name="launcher_home">Home</string>
+    <string name="launcher_adventure">Your next adventure.</string>
+    <string name="launcher_tagline">A little less setup. A little more Minecraft.</string>
+    <string name="launcher_renderer_summary">Renderer: %1$s</string>
+    <string name="launcher_memory_summary">RAM limit: %1$d MB</string>
+    <style name="OrbitModernNav" parent="Widget.AppCompat.Button">
+        <item name="android:background">@drawable/orbit_modern_stat</item>
+        <item name="backgroundTint">@null</item>
+        <item name="android:backgroundTint">@null</item>
+        <item name="android:textColor">#F4F5F7</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:gravity">start|center_vertical</item>
+        <item name="android:drawablePadding">6dp</item>
+        <item name="android:paddingHorizontal">8dp</item>
+        <item name="android:minHeight">32dp</item>
+    </style>
+    <style name="OrbitModernPrimary" parent="Widget.AppCompat.Button">
+        <item name="android:background">@drawable/orbit_modern_primary_fill</item>
+        <item name="backgroundTint">@null</item>
+        <item name="android:backgroundTint">@null</item>
+        <item name="android:textColor">#0A0B0E</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">16sp</item>
+    </style>
 </resources>

@@ -10,6 +10,7 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.ImageButton;
 import android.widget.Toast;
+import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.annotation.NonNull;
@@ -23,6 +24,7 @@ import git.artdeell.mojo.CustomControlsActivity;
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.LauncherActivity;
 import git.artdeell.mojo.prefs.screens.LauncherPreferenceFragment;
+import git.artdeell.mojo.prefs.LauncherPreferences;
 
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.contracts.OpenDocumentWithExtension;
@@ -63,6 +65,12 @@ public class MainMenuFragment extends Fragment {
 
         View versionsButton = view.findViewById(R.id.versions_button);
         if (versionsButton != null) {
+            View toolsPanel = view.findViewById(R.id.tools_panel);
+            view.findViewById(R.id.home_button).setOnClickListener(v -> toolsPanel.setVisibility(View.GONE));
+            Instance selected = Instances.loadSelectedInstance();
+            ((TextView) view.findViewById(R.id.renderer_summary)).setText(getString(R.string.launcher_renderer_summary,
+                    selected == null ? LauncherPreferences.PREF_RENDERER : selected.getLaunchRenderer()));
+            ((TextView) view.findViewById(R.id.memory_summary)).setText(getString(R.string.launcher_memory_summary, LauncherPreferences.PREF_RAM_ALLOCATION));
             versionsButton.setOnClickListener(v -> mVersionSpinner.performClick());
             view.findViewById(R.id.mods_button).setOnClickListener(v ->
                     Tools.swapFragment(requireActivity(), ModsDownloadFragment.class, ModsDownloadFragment.TAG, null));
@@ -70,7 +78,6 @@ public class MainMenuFragment extends Fragment {
                     Tools.swapFragment(requireActivity(), SearchModFragment.class, SearchModFragment.TAG, null));
             view.findViewById(R.id.settings_button).setOnClickListener(v ->
                     Tools.swapFragment(requireActivity(), LauncherPreferenceFragment.class, LauncherActivity.SETTING_FRAGMENT_TAG, null));
-            View toolsPanel = view.findViewById(R.id.tools_panel);
             view.findViewById(R.id.tools_button).setOnClickListener(v ->
                     toolsPanel.setVisibility(toolsPanel.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
         }

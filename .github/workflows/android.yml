@@ -6,7 +6,7 @@ on:
   pull_request:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -61,3 +61,15 @@ jobs:
           name: app-debug-noruntime
           path: app_mojo/build/outputs/apk/noruntime/debug/app_mojo-noruntime-debug.apk
           if-no-files-found: error
+
+      - name: Publish requested nightly pre-release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/arena/3d2867c6-orbit-launcher' && contains(github.event.head_commit.message, '[publish-nightly]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "nightly-${GITHUB_SHA:0:12}" \
+            app_mojo/build/outputs/apk/full/debug/app_mojo-full-debug.apk \
+            app_mojo/build/outputs/apk/noruntime/debug/app_mojo-noruntime-debug.apk \
+            --target "$GITHUB_SHA" --prerelease \
+            --title "Nightly test build ${GITHUB_SHA:0:12}" \
+            --notes "Test build from commit $GITHUB_SHA. Debug-signed; back up game data before testing. This is not a stable release."
