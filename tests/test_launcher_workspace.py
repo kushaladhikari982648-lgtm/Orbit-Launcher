@@ -59,6 +59,19 @@ class LauncherWorkspaceTest(unittest.TestCase):
             self.assertIn(name, ids)
             self.assertIn('R.id.' + name, downloads)
 
+    def test_installed_mod_management_is_scoped_and_confirmed(self):
+        source = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/fragments/InstalledModsFragment.java').read_text()
+        for token in ('getGameDirectory()', 'isDirectChild', 'isCurrentFile', 'target.exists()',
+                      'installed_mod_delete_confirm', '.jar.disabled'):
+            self.assertIn(token, source)
+        layout = ET.parse(RES / 'layout/fragment_installed_mods.xml')
+        ids = [node.get(ANDROID_ID, '').removeprefix('@+id/') for node in layout.iter()]
+        for name in ('installed_mods_refresh', 'installed_mods_download', 'installed_mods_list'):
+            self.assertIn(name, ids)
+            self.assertIn('R.id.' + name, source)
+        downloads = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/fragments/ModsDownloadFragment.java').read_text()
+        self.assertIn('InstalledModsFragment.class', downloads)
+
     def test_mod_download_checks_integrity(self):
         source = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/fragments/ModsDownloadFragment.java').read_text()
         for check in ('SHA-512', 'cdn.modrinth.com', 'target.exists()', 'getGameDirectory()', 'mods_confirm'):

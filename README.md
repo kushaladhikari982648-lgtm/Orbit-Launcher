@@ -15,6 +15,7 @@ Orbit Launcher is an Android launcher for Minecraft: Java Edition, built on Mojo
 - Minecraft profile management and support for popular mod loaders.
 - Search Modrinth for mods, resource packs, and shaders and install a version into the selected profile. Check the Minecraft version, loader, and required dependencies before installing; dependencies are not installed automatically.
 - Browse and import modpacks using the launcher's existing modpack tools.
+- View, enable, disable, and delete installed mod files in the selected profile.
 - Custom controls, Java installer, game-directory access, and log sharing.
 
 These changes are under development and need testing on Android devices. Downloads require an internet connection; CurseForge support requires an API key at build time.

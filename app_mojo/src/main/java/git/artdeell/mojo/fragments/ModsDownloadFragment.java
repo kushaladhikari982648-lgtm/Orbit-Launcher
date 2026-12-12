@@ -68,6 +68,8 @@ public class ModsDownloadFragment extends Fragment {
                 else types.setSelection(index);
             });
         }
+        view.findViewById(R.id.installed_mods_button).setOnClickListener(v ->
+                Tools.swapFragment(requireActivity(), InstalledModsFragment.class, InstalledModsFragment.TAG, null));
         view.findViewById(R.id.download_modpacks).setOnClickListener(v ->
                 Tools.swapFragment(requireActivity(), SearchModFragment.class, SearchModFragment.TAG, null));
         types.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {

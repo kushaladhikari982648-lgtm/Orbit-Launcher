@@ -9,6 +9,7 @@
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:text="@string/mods_title" android:textColor="#F4F5F7" android:textSize="14sp" android:padding="6dp" />
             <Button android:id="@+id/download_mods" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="40dp" android:drawableStart="@drawable/orbit_modern_mods" android:text="@string/downloads_mods" />
+            <Button android:id="@+id/installed_mods_button" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="40dp" android:text="@string/installed_mods_title" />
             <Button android:id="@+id/download_modpacks" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="40dp" android:text="@string/downloads_modpacks" />
             <Button android:id="@+id/download_resources" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="40dp" android:text="@string/downloads_resourcepacks" />
             <Button android:id="@+id/download_shaders" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="40dp" android:text="@string/downloads_shaders" />

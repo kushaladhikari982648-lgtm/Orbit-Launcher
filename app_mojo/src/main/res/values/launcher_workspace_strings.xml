@@ -59,4 +59,17 @@
     <string name="downloads_resourcepacks">Resource packs</string>
     <string name="downloads_shaders">Shaders</string>
     <string name="downloads_modpacks">Modpacks</string>
+    <string name="installed_mods_title">Installed mods</string>
+    <string name="installed_mods_refresh">Refresh</string>
+    <string name="installed_mods_download">Download mods</string>
+    <string name="installed_mods_empty">No mods found in %1$s.</string>
+    <string name="installed_mods_count">%1$s — %2$d mods</string>
+    <string name="installed_mods_unavailable">Unable to read the mods folder.</string>
+    <string name="installed_mod_enabled">Enabled</string>
+    <string name="installed_mod_disabled">Disabled</string>
+    <string name="installed_mod_enable">Enable</string>
+    <string name="installed_mod_disable">Disable</string>
+    <string name="installed_mod_delete">Delete</string>
+    <string name="installed_mod_delete_confirm">Permanently delete %1$s?</string>
+    <string name="installed_mods_operation_failed">Could not change the mod file. The profile may have changed, the file may be unavailable, or the destination may already exist.</string>
 </resources>
