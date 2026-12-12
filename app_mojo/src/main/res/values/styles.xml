@@ -20,6 +20,15 @@
 
     <style name="MojoLauncher.AppTheme" parent="MojoLauncher"/>
 
+    <!-- Launcher-only surface styling; game and control-editor themes remain unchanged. -->
+    <style name="MojoLauncher.Orbit" parent="MojoLauncher.AppTheme">
+        <item name="buttonStyle">@style/OrbitModernNav</item>
+        <item name="android:colorAccent">#91DFFB</item>
+        <item name="colorAccent">#91DFFB</item>
+        <item name="dialogCornerRadius">16dp</item>
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
+
     <style name="MojoLauncher.SeekBar" parent="Widget.AppCompat.SeekBar">
         <item name="android:progressDrawable">@drawable/minepb_progress</item>
         <item name="android:thumb">@drawable/mineknob_on_unfiltered</item>
