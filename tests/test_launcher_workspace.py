@@ -71,6 +71,17 @@ class LauncherWorkspaceTest(unittest.TestCase):
             self.assertIn('R.id.' + name, source)
         downloads = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/fragments/ModsDownloadFragment.java').read_text()
         self.assertIn('InstalledModsFragment.class', downloads)
+        self.assertIn('{"mods", "resourcepacks", "shaderpacks"}', source)
+        self.assertIn('name.endsWith(".zip")', source)
+
+    def test_download_pagination(self):
+        downloads = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/fragments/ModsDownloadFragment.java').read_text()
+        for token in ('PAGE_SIZE', 'pageOffset', 'total_hits', 'download_previous', 'download_next'):
+            self.assertIn(token, downloads)
+        layout = ET.parse(RES / 'layout/fragment_mods_download.xml')
+        ids = [node.get(ANDROID_ID, '').removeprefix('@+id/') for node in layout.iter()]
+        self.assertIn('download_previous', ids)
+        self.assertIn('download_next', ids)
 
     def test_mod_download_checks_integrity(self):
         source = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/fragments/ModsDownloadFragment.java').read_text()

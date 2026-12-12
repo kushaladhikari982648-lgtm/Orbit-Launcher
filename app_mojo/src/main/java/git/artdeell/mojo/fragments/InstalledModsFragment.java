@@ -5,6 +5,8 @@ import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.ListView;
 import android.widget.TextView;
+import android.widget.Spinner;
+import android.widget.AdapterView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -23,16 +25,29 @@ import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.instances.Instance;
 import git.artdeell.mojo.instances.Instances;
 
-/** Manages mod files in the selected instance's game directory. */
+/** Manages downloaded files in the selected instance's game directory. */
 public class InstalledModsFragment extends Fragment {
     public static final String TAG = "InstalledModsFragment";
     private File currentDirectory;
+    private int contentType;
+    private static final String[] FOLDERS = {"mods", "resourcepacks", "shaderpacks"};
 
     public InstalledModsFragment() { super(R.layout.fragment_installed_mods); }
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        Spinner types = view.findViewById(R.id.installed_content_type);
+        ArrayAdapter<CharSequence> adapter = ArrayAdapter.createFromResource(requireContext(), R.array.download_types, android.R.layout.simple_spinner_item);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        types.setAdapter(adapter);
+        types.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> parent, View item, int position, long id) {
+                contentType = position;
+                refresh(view);
+            }
+            @Override public void onNothingSelected(AdapterView<?> parent) { }
+        });
         view.findViewById(R.id.installed_mods_refresh).setOnClickListener(v -> refresh(view));
         view.findViewById(R.id.installed_mods_download).setOnClickListener(v ->
                 Tools.swapFragment(requireActivity(), ModsDownloadFragment.class, ModsDownloadFragment.TAG, null));
@@ -55,10 +70,11 @@ public class InstalledModsFragment extends Fragment {
             list.setAdapter(null);
             return;
         }
-        currentDirectory = new File(instance.getGameDirectory(), "mods");
+        currentDirectory = new File(instance.getGameDirectory(), FOLDERS[contentType]);
         File[] files = currentDirectory.listFiles(file -> {
             String name = file.getName().toLowerCase(Locale.ROOT);
-            return file.isFile() && (name.endsWith(".jar") || name.endsWith(".jar.disabled"));
+            return file.isFile() && (contentType == 0
+                    ? name.endsWith(".jar") || name.endsWith(".jar.disabled") : name.endsWith(".zip"));
         });
         if (files == null && currentDirectory.exists()) {
             status.setText(R.string.installed_mods_unavailable);
@@ -73,10 +89,10 @@ public class InstalledModsFragment extends Fragment {
             if (!isDirectChild(currentDirectory, file)) continue;
             mods.add(file);
             boolean disabled = file.getName().toLowerCase(Locale.ROOT).endsWith(".disabled");
-            labels.add(file.getName() + "\n" + getString(disabled ? R.string.installed_mod_disabled : R.string.installed_mod_enabled));
+            labels.add(contentType == 0 ? file.getName() + "\n" + getString(disabled ? R.string.installed_mod_disabled : R.string.installed_mod_enabled) : file.getName());
         }
-        status.setText(mods.isEmpty() ? getString(R.string.installed_mods_empty, instance.name)
-                : getString(R.string.installed_mods_count, instance.name, mods.size()));
+        status.setText(mods.isEmpty() ? getString(R.string.installed_content_empty, instance.name)
+                : getString(R.string.installed_content_count, instance.name, mods.size()));
         list.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_list_item_1, labels));
         File directory = currentDirectory;
         list.setOnItemClickListener((parent, row, position, id) -> showActions(view, directory, mods.get(position)));
@@ -89,16 +105,18 @@ public class InstalledModsFragment extends Fragment {
 
     private boolean isCurrentFile(File directory, File file) {
         Instance current = Instances.loadSelectedInstance();
-        if (current == null || !new File(current.getGameDirectory(), "mods").equals(directory)) return false;
+        if (current == null || !new File(current.getGameDirectory(), FOLDERS[contentType]).equals(directory)) return false;
         return file.isFile() && isDirectChild(directory, file);
     }
 
     private void showActions(View view, File directory, File file) {
         if (!isCurrentFile(directory, file)) { refresh(view); return; }
         boolean disabled = file.getName().toLowerCase(Locale.ROOT).endsWith(".disabled");
-        String[] actions = {getString(disabled ? R.string.installed_mod_enable : R.string.installed_mod_disable), getString(R.string.installed_mod_delete)};
+        boolean mod = contentType == 0;
+        String[] actions = mod ? new String[]{getString(disabled ? R.string.installed_mod_enable : R.string.installed_mod_disable), getString(R.string.installed_mod_delete)}
+                : new String[]{getString(R.string.installed_mod_delete)};
         new AlertDialog.Builder(requireContext()).setTitle(file.getName()).setItems(actions, (dialog, which) -> {
-            if (which == 0) toggle(view, directory, file, disabled);
+            if (mod && which == 0) toggle(view, directory, file, disabled);
             else new AlertDialog.Builder(requireContext()).setTitle(R.string.installed_mod_delete)
                     .setMessage(getString(R.string.installed_mod_delete_confirm, file.getName()))
                     .setNegativeButton(android.R.string.cancel, null)

@@ -9,7 +9,7 @@
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:text="@string/mods_title" android:textColor="#F4F5F7" android:textSize="14sp" android:padding="6dp" />
             <Button android:id="@+id/download_mods" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="40dp" android:drawableStart="@drawable/orbit_modern_mods" android:text="@string/downloads_mods" />
-            <Button android:id="@+id/installed_mods_button" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="40dp" android:text="@string/installed_mods_title" />
+            <Button android:id="@+id/installed_mods_button" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="40dp" android:text="@string/installed_content_title" />
             <Button android:id="@+id/download_modpacks" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="40dp" android:text="@string/downloads_modpacks" />
             <Button android:id="@+id/download_resources" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="40dp" android:text="@string/downloads_resourcepacks" />
             <Button android:id="@+id/download_shaders" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="40dp" android:text="@string/downloads_shaders" />
@@ -30,6 +30,10 @@
         </LinearLayout>
         <TextView android:id="@+id/mods_status" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:textColor="#B8BEC8" android:padding="4dp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+            <Button android:id="@+id/download_previous" style="@style/OrbitModernNav" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:enabled="false" android:text="@string/download_previous" />
+            <Button android:id="@+id/download_next" style="@style/OrbitModernNav" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:enabled="false" android:text="@string/download_next" />
+        </LinearLayout>
         <ListView android:id="@+id/mods_results" android:layout_width="match_parent" android:layout_height="0dp"
             android:layout_weight="1" />
     </LinearLayout>

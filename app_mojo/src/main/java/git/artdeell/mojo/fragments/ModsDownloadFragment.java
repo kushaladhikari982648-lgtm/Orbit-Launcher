@@ -42,6 +42,9 @@ import git.artdeell.mojo.instances.Instances;
 public class ModsDownloadFragment extends Fragment {
     public static final String TAG = "ModsDownloadFragment";
     private int requestId;
+    private int offset;
+    private String activeQuery = "";
+    private static final int PAGE_SIZE = 30;
     private static final String[] TYPES = {"mod", "resourcepack", "shader"};
     private static final String[] FOLDERS = {"mods", "resourcepacks", "shaderpacks"};
 
@@ -50,6 +53,14 @@ public class ModsDownloadFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         EditText query = view.findViewById(R.id.mods_query);
+        view.findViewById(R.id.download_previous).setOnClickListener(v -> {
+            offset = Math.max(0, offset - PAGE_SIZE);
+            searchPage(view);
+        });
+        view.findViewById(R.id.download_next).setOnClickListener(v -> {
+            offset += PAGE_SIZE;
+            searchPage(view);
+        });
         view.findViewById(R.id.mods_search).setOnClickListener(v -> search(view, query.getText().toString()));
         query.setOnEditorActionListener((v, action, event) -> {
             if (action != EditorInfo.IME_ACTION_SEARCH) return false;
@@ -115,6 +126,16 @@ public class ModsDownloadFragment extends Fragment {
     }
 
     private void search(View view, String query) {
+        offset = 0;
+        activeQuery = query;
+        searchPage(view);
+    }
+
+    private void searchPage(View view) {
+        final int pageOffset = offset;
+        final String query = activeQuery;
+        view.findViewById(R.id.download_previous).setEnabled(false);
+        view.findViewById(R.id.download_next).setEnabled(false);
         final int request = ++requestId;
         final int type = ((Spinner) view.findViewById(R.id.download_type)).getSelectedItemPosition();
         if (type < 0 || type >= TYPES.length) return;
@@ -122,9 +143,11 @@ public class ModsDownloadFragment extends Fragment {
         ((ListView) view.findViewById(R.id.mods_results)).setAdapter(null);
         MojoApplication.sExecutorService.execute(() -> {
             try {
-                String address = "https://api.modrinth.com/v2/search?limit=30&facets=" +
+                String address = "https://api.modrinth.com/v2/search?limit=" + PAGE_SIZE + "&offset=" + pageOffset + "&facets=" +
                         URLEncoder.encode("[[\"project_type:" + TYPES[type] + "\"]]", "UTF-8") + "&query=" + URLEncoder.encode(query, "UTF-8");
-                JsonArray hits = json(address).getAsJsonObject().getAsJsonArray("hits");
+                JsonObject response = json(address).getAsJsonObject();
+                JsonArray hits = response.getAsJsonArray("hits");
+                int total = response.get("total_hits").getAsInt();
                 List<String> titles = new ArrayList<>();
                 List<String> ids = new ArrayList<>();
                 for (JsonElement hit : hits) {
@@ -137,12 +160,17 @@ public class ModsDownloadFragment extends Fragment {
                     ListView list = view.findViewById(R.id.mods_results);
                     list.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_list_item_1, titles));
                     list.setOnItemClickListener((parent, row, position, id) -> versions(view, ids.get(position), type));
-                    ((TextView) view.findViewById(R.id.mods_status)).setText(titles.isEmpty() ? R.string.mods_empty : R.string.mods_title);
+                    ((TextView) view.findViewById(R.id.mods_status)).setText(titles.isEmpty()
+                            ? getString(R.string.mods_empty) : getString(R.string.download_page, pageOffset + 1, pageOffset + titles.size(), total));
+                    view.findViewById(R.id.download_previous).setEnabled(pageOffset > 0);
+                    view.findViewById(R.id.download_next).setEnabled(pageOffset + titles.size() < total);
                 });
             } catch (Exception e) {
                 Tools.runOnUiThread(() -> {
-                    if (getView() == view && request == requestId)
+                    if (getView() == view && request == requestId) {
                         ((TextView) view.findViewById(R.id.mods_status)).setText(getString(R.string.mods_error, e.getMessage()));
+                        view.findViewById(R.id.download_previous).setEnabled(pageOffset > 0);
+                    }
                 });
             }
         });
