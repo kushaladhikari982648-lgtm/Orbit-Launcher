@@ -21,6 +21,8 @@ import com.kdt.mcgui.mcVersionSpinner;
 
 import git.artdeell.mojo.CustomControlsActivity;
 import git.artdeell.mojo.R;
+import git.artdeell.mojo.LauncherActivity;
+import git.artdeell.mojo.prefs.screens.LauncherPreferenceFragment;
 
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.contracts.OpenDocumentWithExtension;
@@ -58,6 +60,20 @@ public class MainMenuFragment extends Fragment {
         ImageButton mEditProfileButton = view.findViewById(R.id.edit_profile_button);
         Button mPlayButton = view.findViewById(R.id.play_button);
         mVersionSpinner = view.findViewById(R.id.mc_version_spinner);
+
+        View versionsButton = view.findViewById(R.id.versions_button);
+        if (versionsButton != null) {
+            versionsButton.setOnClickListener(v -> mVersionSpinner.performClick());
+            view.findViewById(R.id.mods_button).setOnClickListener(v ->
+                    Tools.swapFragment(requireActivity(), ModsDownloadFragment.class, ModsDownloadFragment.TAG, null));
+            view.findViewById(R.id.modpacks_button).setOnClickListener(v ->
+                    Tools.swapFragment(requireActivity(), SearchModFragment.class, SearchModFragment.TAG, null));
+            view.findViewById(R.id.settings_button).setOnClickListener(v ->
+                    Tools.swapFragment(requireActivity(), LauncherPreferenceFragment.class, LauncherActivity.SETTING_FRAGMENT_TAG, null));
+            View toolsPanel = view.findViewById(R.id.tools_panel);
+            view.findViewById(R.id.tools_button).setOnClickListener(v ->
+                    toolsPanel.setVisibility(toolsPanel.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
+        }
 
         mNewsButton.setOnClickListener(v -> Tools.openURL(requireActivity(), Tools.URL_HOME));
         mDiscordButton.setOnClickListener(v -> Tools.openURL(requireActivity(), getString(R.string.social_media_invite)));

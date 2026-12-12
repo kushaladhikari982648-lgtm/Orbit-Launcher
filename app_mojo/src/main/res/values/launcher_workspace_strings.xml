@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="launcher_profile_heading">Profile</string>
+    <string name="launcher_tools_heading">Tools</string>
+    <string name="launcher_edit_profile">Edit profile</string>
+    <string name="launcher_workspace_heading">WORKSPACE</string>
+    <string name="launcher_mods">Mods</string>
+    <string name="launcher_modpacks">Modpacks</string>
+    <string name="launcher_settings">Settings</string>
+    <string name="mods_title">Download mods from Modrinth</string>
+    <string name="mods_compatibility">Choose a version compatible with your game and mod loader. Dependencies must be installed separately.</string>
+    <string name="mods_search_hint">Search mods</string>
+    <string name="mods_search">Search</string>
+    <string name="mods_loading">Loading…</string>
+    <string name="mods_empty">No results found.</string>
+    <string name="mods_error">Could not load mods: %1$s</string>
+    <string name="mods_choose_version">Choose a version</string>
+    <string name="mods_confirm_title">Install mod?</string>
+    <string name="mods_confirm">Install %1$s into the selected profile’s mods folder? Check the game version, loader and dependencies first.</string>
+    <string name="mods_install">Install</string>
+    <string name="mods_installing">Downloading…</string>
+    <string name="mods_installed">Installed %1$s</string>
+    <string name="mods_install_error">Download failed: %1$s</string>
+    <string name="mods_no_versions">No downloadable versions found.</string>
+</resources>

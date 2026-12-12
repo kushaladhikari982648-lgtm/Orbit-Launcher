@@ -1,0 +1,205 @@
+package git.artdeell.mojo.fragments;
+
+import android.os.Bundle;
+import android.view.View;
+import android.view.inputmethod.EditorInfo;
+import android.widget.ArrayAdapter;
+import android.widget.EditText;
+import android.widget.ListView;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
+import androidx.fragment.app.Fragment;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+import git.artdeell.mojo.MojoApplication;
+import git.artdeell.mojo.R;
+import git.artdeell.mojo.Tools;
+import git.artdeell.mojo.instances.Instance;
+import git.artdeell.mojo.instances.Instances;
+
+/** Searches Modrinth and installs a selected version into the active profile. */
+public class ModsDownloadFragment extends Fragment {
+    public static final String TAG = "ModsDownloadFragment";
+    private int requestId;
+
+    public ModsDownloadFragment() { super(R.layout.fragment_mods_download); }
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        EditText query = view.findViewById(R.id.mods_query);
+        view.findViewById(R.id.mods_search).setOnClickListener(v -> search(view, query.getText().toString()));
+        query.setOnEditorActionListener((v, action, event) -> {
+            if (action != EditorInfo.IME_ACTION_SEARCH) return false;
+            search(view, query.getText().toString());
+            return true;
+        });
+        search(view, "");
+    }
+
+    private void status(View view, String text) {
+        Tools.runOnUiThread(() -> {
+            if (getView() == view) ((TextView) view.findViewById(R.id.mods_status)).setText(text);
+        });
+    }
+
+    private HttpURLConnection open(String address) throws IOException {
+        URL url = new URL(address);
+        if (!"https".equals(url.getProtocol()) ||
+                !("api.modrinth.com".equals(url.getHost()) || "cdn.modrinth.com".equals(url.getHost())))
+            throw new IOException("Unexpected download host");
+        HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+        connection.setInstanceFollowRedirects(false);
+        connection.setConnectTimeout(15000);
+        connection.setReadTimeout(30000);
+        connection.setRequestProperty("User-Agent", "MojoLauncher-ModBrowser/1.0");
+        if (connection.getResponseCode() != 200) {
+            int code = connection.getResponseCode();
+            connection.disconnect();
+            throw new IOException("HTTP " + code);
+        }
+        return connection;
+    }
+
+    private JsonElement json(String address) throws IOException {
+        HttpURLConnection connection = open(address);
+        try (InputStreamReader reader = new InputStreamReader(connection.getInputStream(), "UTF-8")) {
+            return Tools.GLOBAL_GSON.fromJson(reader, JsonElement.class);
+        } finally { connection.disconnect(); }
+    }
+
+    private void search(View view, String query) {
+        final int request = ++requestId;
+        status(view, getString(R.string.mods_loading));
+        ((ListView) view.findViewById(R.id.mods_results)).setAdapter(null);
+        MojoApplication.sExecutorService.execute(() -> {
+            try {
+                String address = "https://api.modrinth.com/v2/search?limit=30&facets=" +
+                        URLEncoder.encode("[[\"project_type:mod\"]]", "UTF-8") + "&query=" + URLEncoder.encode(query, "UTF-8");
+                JsonArray hits = json(address).getAsJsonObject().getAsJsonArray("hits");
+                List<String> titles = new ArrayList<>();
+                List<String> ids = new ArrayList<>();
+                for (JsonElement hit : hits) {
+                    JsonObject item = hit.getAsJsonObject();
+                    titles.add(item.get("title").getAsString() + "\n" + item.get("description").getAsString());
+                    ids.add(item.get("project_id").getAsString());
+                }
+                Tools.runOnUiThread(() -> {
+                    if (getView() != view || request != requestId) return;
+                    ListView list = view.findViewById(R.id.mods_results);
+                    list.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_list_item_1, titles));
+                    list.setOnItemClickListener((parent, row, position, id) -> versions(view, ids.get(position)));
+                    ((TextView) view.findViewById(R.id.mods_status)).setText(titles.isEmpty() ? R.string.mods_empty : R.string.mods_title);
+                });
+            } catch (Exception e) {
+                Tools.runOnUiThread(() -> {
+                    if (getView() == view && request == requestId)
+                        ((TextView) view.findViewById(R.id.mods_status)).setText(getString(R.string.mods_error, e.getMessage()));
+                });
+            }
+        });
+    }
+
+    private void versions(View view, String projectId) {
+        final int request = ++requestId;
+        status(view, getString(R.string.mods_loading));
+        MojoApplication.sExecutorService.execute(() -> {
+            try {
+                JsonArray versions = json("https://api.modrinth.com/v2/project/" + URLEncoder.encode(projectId, "UTF-8") + "/version").getAsJsonArray();
+                List<String> labels = new ArrayList<>();
+                List<JsonObject> files = new ArrayList<>();
+                for (JsonElement element : versions) {
+                    JsonObject version = element.getAsJsonObject();
+                    JsonArray candidates = version.getAsJsonArray("files");
+                    if (candidates == null || candidates.size() == 0) continue;
+                    JsonObject file = candidates.get(0).getAsJsonObject();
+                    for (JsonElement candidate : candidates) {
+                        JsonObject obj = candidate.getAsJsonObject();
+                        if (obj.has("primary") && obj.get("primary").getAsBoolean()) { file = obj; break; }
+                    }
+                    if (!file.has("hashes") || !file.getAsJsonObject("hashes").has("sha512")) continue;
+                    labels.add(version.get("name").getAsString() + "\nMinecraft " + version.getAsJsonArray("game_versions") + " · " + version.getAsJsonArray("loaders"));
+                    files.add(file);
+                }
+                Tools.runOnUiThread(() -> {
+                    if (getView() != view || request != requestId) return;
+                    ((TextView) view.findViewById(R.id.mods_status)).setText("");
+                    if (labels.isEmpty()) { status(view, getString(R.string.mods_no_versions)); return; }
+                    new AlertDialog.Builder(requireContext()).setTitle(R.string.mods_choose_version)
+                            .setItems(labels.toArray(new String[0]), (dialog, which) -> confirmInstall(view, files.get(which)))
+                            .setNegativeButton(android.R.string.cancel, null).show();
+                });
+            } catch (Exception e) {
+                Tools.runOnUiThread(() -> {
+                    if (getView() == view && request == requestId)
+                        ((TextView) view.findViewById(R.id.mods_status)).setText(getString(R.string.mods_error, e.getMessage()));
+                });
+            }
+        });
+    }
+
+    private void confirmInstall(View view, JsonObject file) {
+        Instance instance = Instances.loadSelectedInstance();
+        if (instance == null) { status(view, getString(R.string.no_instance)); return; }
+        String filename = file.get("filename").getAsString();
+        File destination = new File(instance.getGameDirectory(), "mods");
+        new AlertDialog.Builder(requireContext()).setTitle(R.string.mods_confirm_title)
+                .setMessage(getString(R.string.mods_confirm, filename))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.mods_install, (dialog, which) -> install(view, destination, filename,
+                        file.get("url").getAsString(), file.getAsJsonObject("hashes").get("sha512").getAsString()))
+                .show();
+    }
+
+    private void install(View view, File directory, String name, String url, String hash) {
+        status(view, getString(R.string.mods_installing));
+        MojoApplication.sExecutorService.execute(() -> {
+            File temp = null;
+            try {
+                if (!name.equals(new File(name).getName()) || !name.toLowerCase(Locale.ROOT).endsWith(".jar"))
+                    throw new IOException("Invalid mod filename");
+                if (!directory.isDirectory() && !directory.mkdirs()) throw new IOException("Cannot create mods folder");
+                File target = new File(directory, name);
+                if (target.exists()) throw new IOException("A file with this name already exists");
+                temp = File.createTempFile("mod-download-", ".tmp", directory);
+                HttpURLConnection connection = open(url);
+                MessageDigest digest = MessageDigest.getInstance("SHA-512");
+                try (InputStream input = connection.getInputStream(); FileOutputStream output = new FileOutputStream(temp)) {
+                    byte[] buffer = new byte[16384]; int count; long total = 0;
+                    while ((count = input.read(buffer)) != -1) {
+                        total += count;
+                        if (total > 200L * 1024 * 1024) throw new IOException("File is too large");
+                        digest.update(buffer, 0, count); output.write(buffer, 0, count);
+                    }
+                } finally { connection.disconnect(); }
+                StringBuilder actual = new StringBuilder();
+                for (byte b : digest.digest()) actual.append(String.format(Locale.ROOT, "%02x", b & 0xff));
+                if (!actual.toString().equalsIgnoreCase(hash)) throw new IOException("Checksum mismatch");
+                synchronized (ModsDownloadFragment.class) {
+                    if (target.exists() || !temp.renameTo(target)) throw new IOException("Cannot save mod file");
+                }
+                status(view, view.getContext().getString(R.string.mods_installed, name));
+            } catch (Exception e) {
+                status(view, view.getContext().getString(R.string.mods_install_error, e.getMessage()));
+            } finally { if (temp != null) temp.delete(); }
+        });
+    }
+}

@@ -1,0 +1,42 @@
+"""Static checks for the native launcher workspace bindings."""
+import unittest
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+RES = ROOT / 'app_mojo/src/main/res'
+ANDROID_ID = '{http://schemas.android.com/apk/res/android}id'
+
+
+class LauncherWorkspaceTest(unittest.TestCase):
+    def test_all_main_menu_controls_exist_once_and_are_bound(self):
+        fragment = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/fragments/MainMenuFragment.java').read_text()
+        for layout_path in (RES / 'layout/fragment_launcher.xml', RES / 'layout-land/fragment_launcher.xml'):
+            ids = [element.get(ANDROID_ID, '').removeprefix('@+id/') for element in ET.parse(layout_path).iter()]
+            for name in ('news_button', 'social_media_button', 'custom_control_button',
+                     'install_jar_button', 'share_logs_button', 'open_files_button',
+                     'edit_profile_button', 'play_button', 'mc_version_spinner'):
+                with self.subTest(layout=layout_path, control=name):
+                    self.assertEqual(ids.count(name), 1)
+                    self.assertIn('R.id.' + name, fragment)
+
+    def test_landscape_navigation_and_orientation(self):
+        layout = ET.parse(RES / 'layout-land/fragment_launcher.xml')
+        ids = [element.get(ANDROID_ID, '').removeprefix('@+id/') for element in layout.iter()]
+        fragment = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/fragments/MainMenuFragment.java').read_text()
+        for name in ('versions_button', 'mods_button', 'modpacks_button', 'settings_button', 'tools_button'):
+            self.assertIn(name, ids)
+            self.assertIn('R.id.' + name, fragment)
+        manifest = ET.parse(ROOT / 'app_mojo/src/main/AndroidManifest.xml')
+        ns = '{http://schemas.android.com/apk/res/android}'
+        activity = next(e for e in manifest.iter('activity') if e.get(ns + 'name') == '.LauncherActivity')
+        self.assertEqual(activity.get(ns + 'screenOrientation'), 'landscape')
+
+    def test_mod_download_checks_integrity(self):
+        source = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/fragments/ModsDownloadFragment.java').read_text()
+        for check in ('SHA-512', 'cdn.modrinth.com', 'target.exists()', 'getGameDirectory()', 'mods_confirm'):
+            self.assertIn(check, source)
+
+
+if __name__ == '__main__':
+    unittest.main()
