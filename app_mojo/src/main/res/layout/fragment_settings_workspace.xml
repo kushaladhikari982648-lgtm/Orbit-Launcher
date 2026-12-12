@@ -7,9 +7,9 @@
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="vertical" android:padding="8dp">
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:text="@string/launcher_settings" android:textColor="#F4F5F7" android:textSize="16sp" />
+                android:fontFamily="sans-serif-medium" android:text="@string/launcher_settings" android:textColor="#F4F5F7" android:textSize="16sp" />
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:text="@string/settings_saved" android:textColor="#B8BEC8" android:textSize="11sp" android:paddingBottom="8dp" />
+                android:fontFamily="sans-serif" android:text="@string/settings_saved" android:textColor="#B8BEC8" android:textSize="11sp" android:paddingBottom="8dp" />
             <Button android:id="@+id/settings_general" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="40dp" android:text="@string/settings_general" />
             <Button android:id="@+id/settings_video" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="40dp" android:text="@string/preference_video_title" />
             <Button android:id="@+id/settings_control" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="40dp" android:text="@string/preference_control_title" />
@@ -18,7 +18,14 @@
             <Button android:id="@+id/settings_experimental" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="40dp" android:text="@string/preference_experimental_title" />
         </LinearLayout>
     </ScrollView>
-    <FrameLayout android:id="@+id/settings_content" android:layout_width="0dp" android:layout_weight="1"
-        android:layout_height="match_parent" android:layout_marginStart="8dp"
-        android:background="@drawable/launcher_workspace_card" />
+    <LinearLayout android:layout_width="0dp" android:layout_weight="1"
+        android:layout_height="match_parent" android:layout_marginStart="8dp" android:orientation="vertical"
+        android:background="@drawable/launcher_workspace_card" android:padding="8dp">
+        <TextView android:id="@+id/settings_tab_title" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-medium" android:textColor="#F4F5F7" android:textSize="18sp"
+            android:paddingStart="8dp" android:paddingEnd="8dp" android:paddingTop="4dp" android:paddingBottom="4dp"
+            android:text="@string/settings_general" />
+        <FrameLayout android:id="@+id/settings_content" android:layout_width="match_parent" android:layout_weight="1"
+            android:layout_height="0dp" />
+    </LinearLayout>
 </LinearLayout>

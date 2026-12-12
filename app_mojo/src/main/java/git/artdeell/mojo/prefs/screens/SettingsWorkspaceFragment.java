@@ -2,6 +2,7 @@ package git.artdeell.mojo.prefs.screens;
 
 import android.os.Bundle;
 import android.view.View;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -44,6 +45,7 @@ public class SettingsWorkspaceFragment extends Fragment implements PreferenceFra
     private void updateSelection() {
         View view = getView();
         if (view == null) return;
+        ((TextView) view.findViewById(R.id.settings_tab_title)).setText(((TextView) view.findViewById(BUTTONS[selected])).getText());
         for (int i = 0; i < BUTTONS.length; i++) {
             view.findViewById(BUTTONS[i]).setSelected(i == selected);
             view.findViewById(BUTTONS[i]).setAlpha(i == selected ? 1f : 0.65f);

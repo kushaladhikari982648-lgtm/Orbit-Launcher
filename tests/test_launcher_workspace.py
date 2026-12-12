@@ -100,6 +100,18 @@ class LauncherWorkspaceTest(unittest.TestCase):
                       'dependency_type', 'mods_dependencies_manual', 'mods_dependencies_unavailable'):
             self.assertIn(token, source)
 
+    def test_settings_workspace_preserves_preferences_and_styles_them(self):
+        base = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/prefs/screens/LauncherPreferenceFragment.java').read_text()
+        adapter = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/prefs/screens/OrbitPreferenceAdapter.java').read_text()
+        self.assertIn('getParentFragment() instanceof SettingsWorkspaceFragment', base)
+        self.assertIn('new OrbitPreferenceAdapter(preferenceScreen)', base)
+        self.assertIn('super.onBindViewHolder(holder, position)', adapter)
+        self.assertIn('SwitchCompat', adapter)
+        self.assertIn('orbit_preference_row', adapter)
+        layout = ET.parse(RES / 'layout/fragment_settings_workspace.xml')
+        ids = [node.get(ANDROID_ID, '').removeprefix('@+id/') for node in layout.iter()]
+        self.assertIn('settings_tab_title', ids)
+
     def test_mod_download_checks_integrity(self):
         source = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/fragments/ModsDownloadFragment.java').read_text()
         for check in ('SHA-512', 'cdn.modrinth.com', 'target.exists()', 'getGameDirectory()', 'mods_confirm'):
