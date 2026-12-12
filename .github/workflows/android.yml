@@ -6,7 +6,11 @@ on:
   pull_request:
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: orbit-${{ github.event_name == 'push' && 'nightly' || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -62,14 +66,38 @@ jobs:
           path: app_mojo/build/outputs/apk/noruntime/debug/app_mojo-noruntime-debug.apk
           if-no-files-found: error
 
-      - name: Publish requested nightly pre-release
-        if: github.event_name == 'push' && github.ref == 'refs/heads/arena/3d2867c6-orbit-launcher' && contains(github.event.head_commit.message, '[publish-nightly]')
+  publish-nightly:
+    name: Update nightly pre-release
+    needs: build
+    if: github.event_name == 'push' && github.repository == 'kushaladhikari982648-lgtm/Orbit-Launcher' && startsWith(github.ref, 'refs/heads/')
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download full APK
+        uses: actions/download-artifact@v4
+        with:
+          name: app-debug
+          path: full
+      - name: Download APK without runtime
+        uses: actions/download-artifact@v4
+        with:
+          name: app-debug-noruntime
+          path: noruntime
+      - name: Publish nightly pre-release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          gh release create "nightly-${GITHUB_SHA:0:12}" \
-            app_mojo/build/outputs/apk/full/debug/app_mojo-full-debug.apk \
-            app_mojo/build/outputs/apk/noruntime/debug/app_mojo-noruntime-debug.apk \
-            --target "$GITHUB_SHA" --prerelease \
-            --title "Nightly test build ${GITHUB_SHA:0:12}" \
-            --notes "Test build from commit $GITHUB_SHA. Debug-signed; back up game data before testing. This is not a stable release."
+          set -euo pipefail
+          cp full/app_mojo-full-debug.apk orbit-nightly-full.apk
+          cp noruntime/app_mojo-noruntime-debug.apk orbit-nightly-noruntime.apk
+          printf 'Test build from commit %s on branch %s.\n\nDebug-signed and not a stable release. Back up your game data before testing. The nightly tag remains at the first build; this commit identifies the APKs.\n' "$GITHUB_SHA" "$GITHUB_REF_NAME" > nightly-notes.txt
+          if gh release view nightly-orbit >/dev/null 2>&1; then
+            test "$(gh release view nightly-orbit --json isPrerelease --jq .isPrerelease)" = true
+            gh release upload nightly-orbit orbit-nightly-full.apk orbit-nightly-noruntime.apk --clobber
+            gh release edit nightly-orbit --prerelease --title "Orbit Launcher Nightly" --notes-file nightly-notes.txt
+          else
+            gh release create nightly-orbit orbit-nightly-full.apk orbit-nightly-noruntime.apk \
+              --target "$GITHUB_SHA" --prerelease --title "Orbit Launcher Nightly" --notes-file nightly-notes.txt
+          fi

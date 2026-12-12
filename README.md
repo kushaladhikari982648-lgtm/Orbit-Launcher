@@ -2,7 +2,7 @@
   <img src="branding/orbit-icon.png" width="128" alt="Orbit Launcher icon">
   <h1>Orbit Launcher</h1>
   <p>A Minecraft: Java Edition launcher for Android.</p>
-  <p><a href="https://github.com/kushaladhikari982648-lgtm/Orbit-Launcher/actions/workflows/android.yml">Test builds</a> · <a href="https://github.com/kushaladhikari982648-lgtm/Orbit-Launcher/issues">Report an issue</a> · <a href="https://github.com/kushaladhikari982648-lgtm/Orbit-Launcher/releases">Releases</a></p>
+  <p><a href="https://github.com/kushaladhikari982648-lgtm/Orbit-Launcher/releases/tag/nightly-orbit">Nightly builds</a> · <a href="https://github.com/kushaladhikari982648-lgtm/Orbit-Launcher/issues">Report an issue</a> · <a href="https://github.com/kushaladhikari982648-lgtm/Orbit-Launcher/releases">Releases</a></p>
 </div>
 
 ## About
@@ -24,7 +24,12 @@ On supported Android file managers, the launcher’s document-provider entry is 
 
 ## Test builds
 
-Test APKs are GitHub Actions artifacts, not releases. Open [Android CI](https://github.com/kushaladhikari982648-lgtm/Orbit-Launcher/actions/workflows/android.yml), select a successful run for the branch you want to test, and download **app-debug** for the full build or **app-debug-noruntime** for the build without a bundled runtime. GitHub may require you to sign in to download artifacts. Debug builds use a debug signing key and may not update an app signed with a different key. Back up your game data before testing.
+Download the latest **[nightly test build](https://github.com/kushaladhikari982648-lgtm/Orbit-Launcher/releases/tag/nightly-orbit)**:
+
+- [Full APK](https://github.com/kushaladhikari982648-lgtm/Orbit-Launcher/releases/download/nightly-orbit/orbit-nightly-full.apk) — includes the bundled runtime.
+- [APK without runtime](https://github.com/kushaladhikari982648-lgtm/Orbit-Launcher/releases/download/nightly-orbit/orbit-nightly-noruntime.apk) — requires a separately installed runtime.
+
+Each successful branch push updates the nightly pre-release; the release notes identify the commit and branch used. If a newer push arrives while a build is running, the older build is cancelled. The nightly tag itself stays at the first build; use the commit in the release notes to identify the APKs. Failed builds leave the previous nightly available. These are debug-signed test builds, not stable releases; they may not update an app signed with a different key. Back up your game data before testing. GitHub Actions artifacts are also available on the [build page](https://github.com/kushaladhikari982648-lgtm/Orbit-Launcher/actions/workflows/android.yml).
 
 ## Building
 
