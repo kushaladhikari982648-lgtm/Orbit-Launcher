@@ -93,7 +93,7 @@ public class InstalledModsFragment extends Fragment {
         }
         status.setText(mods.isEmpty() ? getString(R.string.installed_content_empty, instance.name)
                 : getString(R.string.installed_content_count, instance.name, mods.size()));
-        list.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_list_item_1, labels));
+        list.setAdapter(new ArrayAdapter<>(requireContext(), R.layout.item_installed_content, android.R.id.text1, labels));
         File directory = currentDirectory;
         list.setOnItemClickListener((parent, row, position, id) -> showActions(view, directory, mods.get(position)));
     }

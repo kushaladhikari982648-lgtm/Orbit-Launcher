@@ -5,9 +5,9 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/background_line"
-    android:paddingHorizontal="@dimen/_2sdp"
-    android:paddingVertical="@dimen/_2sdp"
+    android:background="@drawable/orbit_preference_row"
+    android:paddingHorizontal="10dp"
+    android:paddingVertical="10dp"
     android:layout_marginVertical="@dimen/padding_medium"
     >
 
@@ -36,6 +36,7 @@
 
     <TextView
         android:id="@+id/mod_title_textview"
+        android:fontFamily="sans-serif-medium" android:textColor="#F4F5F7"
         style="@style/TextAppearance.AppCompat.Body2"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
@@ -51,6 +52,7 @@
 
     <TextView
         android:id="@+id/mod_body_textview"
+        android:fontFamily="sans-serif" android:textColor="#B8BEC8"
         style="@style/TextAppearance.AppCompat.Body1"
         android:layout_width="0dp"
         android:layout_height="wrap_content"

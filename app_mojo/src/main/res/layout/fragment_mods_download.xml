@@ -7,7 +7,7 @@
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="vertical" android:padding="6dp">
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:text="@string/mods_title" android:textColor="#F4F5F7" android:textSize="14sp" android:padding="6dp" />
+                android:fontFamily="sans-serif-medium" android:text="@string/mods_title" android:textColor="#F4F5F7" android:textSize="14sp" android:padding="6dp" />
             <Button android:id="@+id/download_mods" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="40dp" android:drawableStart="@drawable/orbit_modern_mods" android:text="@string/downloads_mods" />
             <Button android:id="@+id/installed_mods_button" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="40dp" android:text="@string/installed_content_title" />
             <Button android:id="@+id/download_modpacks" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="40dp" android:text="@string/downloads_modpacks" />
@@ -19,15 +19,15 @@
         android:layout_marginStart="8dp" android:orientation="vertical"
         android:background="@drawable/launcher_workspace_card" android:padding="10dp">
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="@string/mods_compatibility" android:textColor="#B8BEC8" android:textSize="11sp" />
+            android:fontFamily="sans-serif" android:text="@string/mods_compatibility" android:textColor="#B8BEC8" android:textSize="11sp" />
         <Spinner android:id="@+id/download_type" android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:visibility="gone" android:contentDescription="@string/download_type_label" />
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
             <EditText android:id="@+id/mods_query" android:layout_width="0dp" android:layout_weight="1"
                 android:layout_height="48dp" android:singleLine="true" android:inputType="text"
-                android:imeOptions="actionSearch" android:hint="@string/mods_search_hint" />
+                android:imeOptions="actionSearch" android:fontFamily="sans-serif" android:background="@drawable/orbit_modern_stat" android:paddingStart="10dp" android:paddingEnd="10dp" android:layout_marginEnd="6dp" android:hint="@string/mods_search_hint" />
             <EditText android:id="@+id/download_game_version" android:layout_width="100dp" android:layout_height="48dp"
-                android:singleLine="true" android:inputType="text" android:imeOptions="actionSearch" android:hint="@string/download_version_hint" />
+                android:singleLine="true" android:inputType="text" android:imeOptions="actionSearch" android:fontFamily="sans-serif" android:background="@drawable/orbit_modern_stat" android:paddingStart="10dp" android:paddingEnd="10dp" android:layout_marginEnd="6dp" android:hint="@string/download_version_hint" />
             <Button android:id="@+id/mods_search" style="@style/OrbitModernPrimary" android:layout_width="wrap_content" android:layout_height="48dp" android:text="@string/mods_search" />
         </LinearLayout>
         <TextView android:id="@+id/mods_status" android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -37,6 +37,6 @@
             <Button android:id="@+id/download_next" style="@style/OrbitModernNav" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:enabled="false" android:text="@string/download_next" />
         </LinearLayout>
         <ListView android:id="@+id/mods_results" android:layout_width="match_parent" android:layout_height="0dp"
-            android:layout_weight="1" />
+            android:layout_weight="1" android:divider="@android:color/transparent" android:dividerHeight="6dp" />
     </LinearLayout>
 </LinearLayout>

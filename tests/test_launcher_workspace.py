@@ -114,6 +114,18 @@ class LauncherWorkspaceTest(unittest.TestCase):
         ids = [node.get(ANDROID_ID, '').removeprefix('@+id/') for node in layout.iter()]
         self.assertIn('settings_tab_title', ids)
 
+    def test_workspace_styling_preserves_download_and_profile_controls(self):
+        for name, controls in {
+            'fragment_mod_search.xml': ('search_mod_edittext', 'search_mod_filter', 'search_mod_list', 'mineButton_import_local_modpack'),
+            'view_mod.xml': ('mod_thumbnail_imageview', 'mod_title_textview', 'mod_limited_state_stub'),
+            'view_mod_extended.xml': ('mod_extended_version_spinner', 'mod_extended_select_version_button'),
+            'fragment_profile_type.xml': ('vanilla_profile', 'modded_profile_fabric', 'modded_profile_modpack')
+        }.items():
+            layout = ET.parse(RES / 'layout' / name)
+            ids = [node.get(ANDROID_ID, '').removeprefix('@+id/') for node in layout.iter()]
+            for control in controls:
+                self.assertIn(control, ids, name)
+
     def test_mod_download_checks_integrity(self):
         source = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/fragments/ModsDownloadFragment.java').read_text()
         for check in ('SHA-512', 'cdn.modrinth.com', 'target.exists()', 'getGameDirectory()', 'mods_confirm'):

@@ -41,7 +41,7 @@
         <item name="android:minHeight">32dp</item>
     </style>
     <style name="OrbitModernPrimary" parent="Widget.AppCompat.Button">
-        <item name="android:background">@drawable/orbit_modern_primary_fill</item>
+        <item name="android:background">@drawable/orbit_primary_button</item>
         <item name="backgroundTint">@null</item>
         <item name="android:backgroundTint">@null</item>
         <item name="android:textColor">#0A0B0E</item>

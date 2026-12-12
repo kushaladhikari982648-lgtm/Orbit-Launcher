@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="wrap_content"
     android:orientation="horizontal" android:gravity="center_vertical"
-    android:padding="8dp" android:minHeight="72dp">
+    android:padding="10dp" android:minHeight="72dp" android:background="@drawable/orbit_preference_row">
     <ImageView android:id="@+id/download_project_icon" android:layout_width="52dp"
         android:layout_height="52dp" android:scaleType="centerCrop"
         android:importantForAccessibility="no" android:src="@drawable/orbit_modern_mods" />
