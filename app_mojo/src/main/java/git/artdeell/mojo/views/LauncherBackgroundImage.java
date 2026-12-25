@@ -87,7 +87,7 @@ public class LauncherBackgroundImage extends View {
         if (movie != null) {
             int duration = movie.duration() > 0 ? movie.duration() : 1000;
             movie.setTime((int)((SystemClock.uptimeMillis() - start) % duration)); movie.draw(canvas, 0, 0);
-            postInvalidateDelayed(33);
+            postInvalidateDelayed(git.artdeell.mojo.prefs.LauncherPreferences.DEFAULT_PREF.getBoolean("low_end_mode", false) ? 100 : 33);
         } else if (bitmap != null) canvas.drawBitmap(bitmap, 0, 0, null);
         else { animated.setBounds(0, 0, w, h); animated.draw(canvas); }
         canvas.restore();

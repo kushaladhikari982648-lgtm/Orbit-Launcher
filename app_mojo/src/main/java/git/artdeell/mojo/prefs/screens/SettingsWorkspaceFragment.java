@@ -11,6 +11,7 @@ import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
 
 import git.artdeell.mojo.R;
+import git.artdeell.mojo.prefs.LauncherPreferences;
 
 /** Tabbed host for the launcher's existing preference screens. */
 public class SettingsWorkspaceFragment extends Fragment implements PreferenceFragmentCompat.OnPreferenceStartFragmentCallback {
@@ -32,6 +33,7 @@ public class SettingsWorkspaceFragment extends Fragment implements PreferenceFra
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        applyPanelOpacity(view);
         if (savedInstanceState != null) selected = savedInstanceState.getInt(SELECTED, 0);
         if (selected < 0 || selected >= SCREENS.length) selected = 0;
         for (int i = 0; i < BUTTONS.length; i++) {
@@ -40,6 +42,17 @@ public class SettingsWorkspaceFragment extends Fragment implements PreferenceFra
         }
         if (getChildFragmentManager().findFragmentById(R.id.settings_content) == null) selectTab(selected);
         else updateSelection();
+    }
+
+    private void applyPanelOpacity(View view) {
+        if ("orbit_panel".equals(view.getTag()) && view.getBackground() != null) {
+            int percent = Math.max(15, Math.min(100, LauncherPreferences.DEFAULT_PREF.getInt("launcher_panel_opacity", 80)));
+            view.getBackground().mutate().setAlpha(Math.round(percent * 255f / 100f));
+        }
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) applyPanelOpacity(group.getChildAt(i));
+        }
     }
 
     private void updateSelection() {

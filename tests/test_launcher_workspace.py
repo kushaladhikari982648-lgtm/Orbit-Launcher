@@ -40,11 +40,12 @@ class LauncherWorkspaceTest(unittest.TestCase):
         android = '{http://schemas.android.com/apk/res/android}'
         find = lambda ident: next(e for e in tree.iter() if e.get(android + 'id') == '@+id/' + ident)
         play = find('play_buttons_layout')
-        self.assertEqual(play.get(android + 'layout_weight'), '1.25')
+        self.assertEqual(play.get(android + 'layout_width'), '208dp')
+        self.assertFalse(any(e.get(android + 'text') in ('@string/launcher_adventure', '@string/launcher_tagline') for e in tree.iter()))
         play_ids = [e.get(android + 'id', '') for e in play.iter()]
         self.assertIn('@+id/play_button', play_ids)
         self.assertIn('@+id/edit_profile_button', play_ids)
-        self.assertEqual(find('play_button').get(android + 'layout_height'), '44dp')
+        self.assertEqual(find('play_button').get(android + 'layout_height'), '38dp')
         self.assertEqual(find('tools_panel').get(android + 'visibility'), 'gone')
         self.assertEqual(find('tools_panel').get(android + 'layout_width'), '0dp')
         self.assertEqual(find('tools_panel').get(android + 'layout_weight'), '1')

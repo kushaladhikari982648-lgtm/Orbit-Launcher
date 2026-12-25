@@ -23,6 +23,9 @@ class BuiltinRendererTests(unittest.TestCase):
             self.assertIn(key, plugin)
         self.assertIn('RendererNative.loadDependencyInNamespace', plugin)
         self.assertIn('RendererNative.setGlLibraryInNamespace', plugin)
+        self.assertIn('RendererNative.usePreparedEglForGl()', plugin)
+        self.assertIn('defaultGlesVersion(rendererId)', plugin)
+        self.assertNotIn('RendererNative.setGlLibrary(library())', plugin)
     def test_pinned_artifacts_and_packaging(self):
         script = (ROOT/'scripts/fetch-builtin-renderers.py').read_text()
         workflow = (ROOT/'.github/workflows/android.yml').read_text()

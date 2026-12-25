@@ -99,10 +99,15 @@ public final class FclRendererPlugin implements RenderSpec {
             }
         }
         if (rendererId != null && !rendererId.isEmpty()) env.put("POJAV_RENDERER", rendererId);
+        if (!env.containsKey("LIBGL_ES")) env.put("LIBGL_ES", defaultGlesVersion(rendererId));
         String label;
         try { label = ctx.getPackageManager().getApplicationLabel(info).toString(); }
         catch (RuntimeException e) { label = info.packageName; }
         return new FclRendererPlugin(info.packageName, pluginTitle(info.packageName, parts[1], description + " (" + label + ")"), directory.getAbsolutePath(), parts[1], egl, pluginEgl, RendererPluginPolicy.forceGles(rendererId, pluginEgl), glesVersion(env), env, dependencies);
+    }
+
+    private static String defaultGlesVersion(String rendererId) {
+        return rendererId != null && rendererId.toLowerCase(java.util.Locale.ROOT).startsWith("opengles2") ? "2" : "3";
     }
 
     private static int glesVersion(Map<String, String> env) {
@@ -170,6 +175,7 @@ public final class FclRendererPlugin implements RenderSpec {
                 }
             }
             String rendererId = string(config, "rendererId");
+            if (!env.containsKey("LIBGL_ES")) env.put("LIBGL_ES", defaultGlesVersion(rendererId));
             if (rendererId != null && !rendererId.isEmpty()) env.put("POJAV_RENDERER", rendererId);
             String title = string(config, "displayName");
             if (title == null || title.isEmpty()) title = info.packageName;
@@ -228,9 +234,14 @@ public final class FclRendererPlugin implements RenderSpec {
             RendererNative.clearGlLibrary();
             boolean loaded = MojoExec.prepareEgl(eglPath, this.pluginEgl, forceGles, forceGles ? glesVersion : 0);
             if (!loaded) { Log.e("FclRenderer", "Cannot load EGL " + eglPath); Logger.appendToLog("Renderer plugin EGL failed: " + eglPath); return false; }
-            if ((!this.pluginEgl || !gl.equals(egl)) && !((this.pluginEgl || !dependencies.isEmpty()) ? RendererNative.setGlLibraryInNamespace(library()) : RendererNative.setGlLibrary(library()))) {
+            if (this.pluginEgl && gl.equals(egl)) {
+                if (!RendererNative.usePreparedEglForGl()) {
+                    Logger.appendToLog("Renderer plugin could not reuse its EGL library for GL.");
+                    return false;
+                }
+            } else if (!RendererNative.setGlLibraryInNamespace(library())) {
                 Log.e("FclRenderer", "Cannot load separate GL library " + library());
-                Logger.appendToLog("Renderer plugin GL load failed: " + library());
+                Logger.appendToLog("Renderer plugin GL load failed: " + library() + "; check logcat for linker details.");
                 return false;
             }
             Log.i("FclRenderer", "Loaded " + packageName + " EGL=" + eglPath + " GL=" + library());

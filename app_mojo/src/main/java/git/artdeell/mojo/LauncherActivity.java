@@ -356,7 +356,7 @@ public class LauncherActivity extends BaseActivity {
         if (mBackgroundVideo == null || mBackgroundImage == null || mFragmentView == null) return;
         Fragment current = getSupportFragmentManager().findFragmentById(R.id.container_fragment);
         String uri = LauncherPreferences.DEFAULT_PREF.getString("launcher_video_background", "");
-        if (!mForeground || !(current instanceof MainMenuFragment) || uri.isEmpty()) {
+        if (!mForeground || !(current instanceof MainMenuFragment || current instanceof SettingsWorkspaceFragment) || uri.isEmpty()) {
             mBackgroundVideo.stop(); mBackgroundVideo.setVisibility(View.GONE);
             mBackgroundImage.stop(); mBackgroundImage.setVisibility(View.GONE);
             return;

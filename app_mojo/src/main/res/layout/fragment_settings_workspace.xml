@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="horizontal" android:background="@color/background_app" android:padding="6dp">
+    android:orientation="horizontal" android:background="@android:color/transparent" android:padding="6dp">
     <ScrollView android:layout_width="144dp" android:layout_height="match_parent"
-        android:background="@drawable/launcher_workspace_card" android:fillViewport="true">
+        android:tag="orbit_panel" android:background="@drawable/launcher_workspace_card" android:fillViewport="true">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="vertical" android:padding="8dp">
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -20,7 +20,7 @@
     </ScrollView>
     <LinearLayout android:layout_width="0dp" android:layout_weight="1"
         android:layout_height="match_parent" android:layout_marginStart="8dp" android:orientation="vertical"
-        android:background="@drawable/launcher_workspace_card" android:padding="8dp">
+        android:tag="orbit_panel" android:background="@drawable/launcher_workspace_card" android:padding="8dp">
         <TextView android:id="@+id/settings_tab_title" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:fontFamily="sans-serif-medium" android:textColor="#F4F5F7" android:textSize="18sp"
             android:paddingStart="8dp" android:paddingEnd="8dp" android:paddingTop="4dp" android:paddingBottom="4dp"

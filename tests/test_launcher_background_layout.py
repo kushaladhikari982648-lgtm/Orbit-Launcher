@@ -23,5 +23,18 @@ class LauncherBackgroundLayoutTest(unittest.TestCase):
         self.assertIn('if (mBackgroundImage != null) mBackgroundImage.setErrorListener', activity)
         self.assertIn('if (mBackgroundVideo == null || mBackgroundImage == null || mFragmentView == null) return;', activity)
 
+    def test_wallpaper_continues_in_translucent_settings(self):
+        activity = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/LauncherActivity.java').read_text()
+        self.assertIn('current instanceof MainMenuFragment || current instanceof SettingsWorkspaceFragment', activity)
+        self.assertIn('if (mBackgroundVideo != null) mBackgroundVideo.stop()', activity)
+        layout = ET.parse(RES / 'layout/fragment_settings_workspace.xml').getroot()
+        background = '{http://schemas.android.com/apk/res/android}background'
+        self.assertEqual(layout.get(background), '@android:color/transparent')
+        self.assertGreaterEqual(sum(e.get('{http://schemas.android.com/apk/res/android}tag') == 'orbit_panel' for e in layout.iter()), 2)
+        fragment = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/prefs/screens/SettingsWorkspaceFragment.java').read_text()
+        self.assertIn('launcher_panel_opacity', fragment)
+        video = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/views/LauncherBackgroundVideo.java').read_text()
+        self.assertIn('uri.equals(source) && player != null', video)
+
 if __name__ == '__main__':
     unittest.main()
