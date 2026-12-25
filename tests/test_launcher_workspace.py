@@ -53,6 +53,22 @@ class LauncherWorkspaceTest(unittest.TestCase):
         self.assertIn('@+id/share_logs_button', tools)
         self.assertIn('@+id/background_video_button', tools)
 
+    def test_landscape_compound_icons_fit_their_buttons(self):
+        android = '{http://schemas.android.com/apk/res/android}'
+        root = ET.parse(RES / 'layout-land/fragment_launcher.xml')
+        for button in root.iter('Button'):
+            drawable = button.get(android + 'drawableStart')
+            if not drawable:
+                continue
+            with self.subTest(button=button.get(android + 'id')):
+                self.assertTrue(drawable.startswith('@drawable/'))
+                icon = ET.parse(RES / 'drawable' / (drawable.split('/')[-1] + '.xml')).getroot()
+                self.assertEqual(icon.tag, 'vector')
+                for dimension in ('width', 'height'):
+                    value = icon.get(android + dimension, '')
+                    self.assertTrue(value.endswith('dp'))
+                    self.assertLessEqual(float(value[:-2]), 24)
+
     def test_download_types_and_storage_label(self):
         source = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/fragments/ModsDownloadFragment.java').read_text()
         self.assertIn('{"mod", "resourcepack", "shader"}', source)

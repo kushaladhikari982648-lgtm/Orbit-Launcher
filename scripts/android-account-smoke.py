@@ -102,6 +102,11 @@ def main():
     tap(find_text('Christmas decorations'))
     tap(find('setting_button'))
     find('christmas_greeting')
+    tap(find('tools_button'))
+    find('custom_control_button')
+    find('open_files_button')
+    tap(find('tools_button'))
+    find('play_button')
     print('Account navigation and Christmas toggle passed; online login not exercised.')
 
 if __name__ == '__main__':
