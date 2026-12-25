@@ -23,6 +23,7 @@
     <string name="mods_install_error">Download failed: %1$s</string>
     <string name="mods_no_versions">No downloadable versions found.</string>
     <string name="launcher_home">Home</string>
+    <string name="launcher_discord">Discord</string>
     <string name="launcher_adventure">Your next adventure.</string>
     <string name="launcher_tagline">A little less setup. A little more Minecraft.</string>
     <string name="launcher_renderer_summary">Renderer: %1$s</string>

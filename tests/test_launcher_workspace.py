@@ -35,6 +35,16 @@ class LauncherWorkspaceTest(unittest.TestCase):
         activity = next(e for e in manifest.iter('activity') if e.get(ns + 'name') == '.LauncherActivity')
         self.assertEqual(activity.get(ns + 'screenOrientation'), 'landscape')
 
+    def test_discord_follows_tools_in_scrollable_sidebar(self):
+        root = ET.parse(RES / 'layout-land/fragment_launcher.xml').getroot()
+        sidebar = next(node for node in root if node.tag == 'ScrollView')
+        children = list(next(iter(sidebar)))
+        ids = [node.get(ANDROID_ID, '') for node in children]
+        self.assertEqual(ids[ids.index('@+id/tools_button') + 1], '@+id/social_media_button')
+        self.assertEqual(sum(node.get(ANDROID_ID) == '@+id/social_media_button' for node in root.iter()), 1)
+        source = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/fragments/MainMenuFragment.java').read_text()
+        self.assertIn('mDiscordButton.setOnClickListener', source)
+
     def test_compact_landscape_reference_placement(self):
         tree = ET.parse(RES / 'layout-land/fragment_launcher.xml')
         android = '{http://schemas.android.com/apk/res/android}'
