@@ -16,6 +16,8 @@ import android.util.Log;
 import git.artdeell.mojo.Logger;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.game.renderer.impl.GLESRenderSpec;
+import git.artdeell.mojo.game.renderer.impl.BundledRenderSpec;
+import git.artdeell.mojo.game.renderer.plugins.FclRendererPlugin;
 import git.artdeell.mojo.game.renderer.impl.MesaRenderSpec;
 import git.artdeell.mojo.prefs.LauncherPreferences;
 
@@ -49,8 +51,16 @@ public class GameRenderer {
     private RenderSpec currentRenderer;
     private Map<String, String> environment = new HashMap<>();
 
-    public GameRenderer(String currentRenderer) {
-        this.currentRenderer = getKnownRenderer(currentRenderer);
+    public GameRenderer(Context context, String currentRenderer) {
+        if ("orbit_proton".equals(currentRenderer))
+            throw new IllegalStateException("Proton was removed; select another renderer.");
+        if (currentRenderer != null && (currentRenderer.equals(MESA_RENDERER_EXT)
+                || currentRenderer.equals(LEGACYZINK_RENDERER) || currentRenderer.equals("freedreno_external")))
+            throw new IllegalStateException("Legacy Mesa plugin selection is unavailable; choose a renderer.");
+        this.currentRenderer = currentRenderer != null && currentRenderer.startsWith(FclRendererPlugin.PREFIX)
+                ? FclRendererPlugin.find(context, currentRenderer) : getKnownRenderer(currentRenderer);
+        if (currentRenderer != null && currentRenderer.startsWith(FclRendererPlugin.PREFIX) && this.currentRenderer == null)
+            throw new IllegalStateException("Selected renderer plugin is missing, not extracted, or incompatible: " + currentRenderer);
         if(this.currentRenderer == null) this.currentRenderer = getKnownRenderer(GL4ES_RENDERER);
         if(this.currentRenderer == null) throw new IllegalStateException("Failed to create the current renderer!");
         // Setting it up here so SDL/GLFW can take it later
@@ -64,6 +74,7 @@ public class GameRenderer {
      * @return RenderSpec instance if found, null otherwise
      */
     public static RenderSpec getKnownRenderer(String renderer) {
+        if (renderer == null) return null;
         switch (renderer) {
             // For compatibility
             case "opengles2_4":
@@ -73,8 +84,8 @@ public class GameRenderer {
             case ZINK_RENDERER: return new MesaRenderSpec.ZinkRenderSpec();
             case FREEDRENO_RENDERER: return new MesaRenderSpec.FreedrenoRenderSpec();
             case MESA_RENDERER: return new MesaRenderSpec();
-            case MESA_RENDERER_EXT: return new MesaRenderSpec.ExtMesaRenderSpec();
-            case LEGACYZINK_RENDERER: return new MesaRenderSpec.LegacyZinkRenderSpec();
+            case "orbit_rustgl": return new BundledRenderSpec.RustGl();
+            case "orbit_mobileglues": return new BundledRenderSpec.MobileGlues();
             default:
                 Log.e(TAG, "Unknown renderer " + renderer);
                 return null;
@@ -153,7 +164,9 @@ public class GameRenderer {
     public boolean maybeSetupRenderer() {
         setRendererLibraryPath(Tools.NATIVE_LIB_DIR, currentRenderer.librarySearchPath());
         if (!currentRenderer.setupRenderer()) {
-            Log.e(TAG, "Failed to setup renderer " + currentRenderer.name() + ", falling back to " + FALLBACK_RENDERER);
+            Log.e(TAG, "Failed to setup renderer " + currentRenderer.name());
+            if (currentRenderer instanceof BundledRenderSpec || currentRenderer instanceof FclRendererPlugin) return false;
+            Log.e(TAG, "Falling back to " + FALLBACK_RENDERER);
             // Hopefully (yes, it's going to be fun if it returns null for the fallback renderer. Shouldn't happen though)
             return getKnownRenderer(FALLBACK_RENDERER).setupRenderer();
         }

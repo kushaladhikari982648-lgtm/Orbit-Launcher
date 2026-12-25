@@ -4,33 +4,38 @@ on:
   push:
   workflow_dispatch:
   pull_request:
-    types: [labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: orbit-${{ github.event_name == 'push' && github.ref || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-22.04
     env:
-      UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_NEXT_KEYSTORE_PASSWORD }}
-      MOJOPUB_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_NEXT_KEYSTORE_PASSWORD }}
       CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
+      # The explicitly authorized 1.0.3 intro re-release includes the intro.
+      # Earlier stable release triggers continue to exclude it.
+      ORBIT_NIGHTLY_INTRO: ${{ !startsWith(github.event.head_commit.message, 'Release Orbit Launcher 1.0.3') && !startsWith(github.event.head_commit.message, 'Release Orbit Launcher 1.0.2') && !startsWith(github.event.head_commit.message, 'Re-release Orbit 1.0.2 with built-in RustGL') && 'true' || 'false' }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
         with:
           submodules: true
-
       - name: Get LTW
         uses: dawidd6/action-download-artifact@v6
-        continue-on-error: true
         with:
           repo: MojoLauncher/LTW
           workflow: android.yml
-          workflow_conclusion: success
+          # LTW master commit ec0e899247bf79e93159c9e63e01cad2a54449d4.
+          run_id: 51320194280
           name: output-aar
           path: app_mojo/libs
-
       - name: Get Mesa
-        uses: dawidd6/action-download-artifact@v6  
+        uses: dawidd6/action-download-artifact@v6
         continue-on-error: true
         with:
           github_token: ${{ secrets.MESA_ACTIONS }}
@@ -40,82 +45,310 @@ jobs:
           branch: mojo/26.3
           name: mesa-aar
           path: app_mojo/libs
-
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Fetch pinned RustGL build artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p app_mojo/build/orbit-renderers
+          gh api repos/kushaladhikari982648-lgtm/RustGL/actions/artifacts/17733124373/zip > app_mojo/build/orbit-renderers/rustgl-native.zip
+      - name: Fetch pinned built-in renderer libraries
+        run: python3 scripts/fetch-builtin-renderers.py --rustgl-artifact app_mojo/build/orbit-renderers/rustgl-native.zip
+      - name: Inspect bundled renderer dependencies
+        run: |
+          set -euo pipefail
+          for lib in app_mojo/build/orbit-renderers/jniLibs/arm64-v8a/lib{mobileglues,rustgl}.so; do
+            dependencies=$(readelf -d "$lib" | grep NEEDED | tr '\n' ' ' || true)
+            echo "::notice title=Native renderer dependencies::$(basename "$lib"): $dependencies"
+            if readelf -d "$lib" | grep -q 'libc++_shared.so'; then
+              test -f app_mojo/build/orbit-renderers/jniLibs/arm64-v8a/libc++_shared.so || { echo 'Missing bundled C++ runtime' >&2; exit 1; }
+            fi
+          done
+      - name: Run workspace and refresh policy tests
+        run: python3 -m unittest discover -s tests -v
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.14.5"
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v3
+          gradle-version: '8.14.5'
+      - name: Build test APKs
+        run: |
+          set -o pipefail
+          if gradle -PorbitNightlyIntro="$ORBIT_NIGHTLY_INTRO" :app_mojo:assembleFullDebug :app_mojo:assembleNoruntimeDebug 2>&1 | tee /tmp/orbit-gradle.log; then
+            :
+          else
+            python3 - <<'PYLOG'
+          from pathlib import Path
+          lines = Path('/tmp/orbit-gradle.log').read_text(errors='replace').splitlines()
+          indexes = [i for i, line in enumerate(lines) if any(term in line.lower() for term in ('error:', 'fatal error', 'cmake error', 'what went wrong', 'failed for task'))]
+          selected = sorted({j for i in indexes[-8:] for j in range(max(0, i-2), min(len(lines), i+12))})
+          message = '\n'.join([lines[i] for i in selected] or lines[-40:]).replace('%', '%25').replace('\n', '%0A').replace('\r', '%0D')
+          print('::error::' + message)
+          PYLOG
+            exit 1
+          fi
+      - name: Verify APK signatures and checksums
+        run: |
+          set -euo pipefail
+          build_tools="$ANDROID_HOME/build-tools/36.0.0"
+          for apk in app_mojo/build/outputs/apk/{full/debug/app_mojo-full-debug,noruntime/debug/app_mojo-noruntime-debug}.apk; do
+            unzip -tq "$apk"
+            if [[ "$ORBIT_NIGHTLY_INTRO" == true ]]; then
+              unzip -l "$apk" | grep -q 'assets/orbit_intro/index.html' || { echo 'Missing nightly intro' >&2; exit 1; }
+              unzip -l "$apk" | grep -q 'assets/orbit_intro/orbit-icon.png' || { echo 'Missing intro logo' >&2; exit 1; }
+            elif unzip -l "$apk" | grep -q 'assets/orbit_intro/'; then
+              echo 'Nightly intro must not be packaged in stable builds' >&2; exit 1
+            fi
+            for abi in arm64-v8a armeabi-v7a x86 x86_64; do
+              unzip -l "$apk" | grep -q "lib/$abi/librustgl.so" || { echo "Missing RustGL for $abi" >&2; exit 1; }
+            done
+            unzip -l "$apk" | grep -q 'lib/arm64-v8a/libmobileglues.so' || { echo 'Missing arm64 MobileGlues renderer' >&2; exit 1; }
+            unzip -l "$apk" | grep -q 'lib/arm64-v8a/libltw.so' || { echo 'Missing arm64 OpenLTW renderer' >&2; exit 1; }
+            unzip -l "$apk" | grep -q 'lib/arm64-v8a/libgl4es_114.so' || { echo 'Missing arm64 GL4ES renderer' >&2; exit 1; }
+            "$build_tools/apksigner" verify --verbose --print-certs "$apk"
+            version=$(sed -nE 's/^[[:space:]]*versionName "([0-9]+\.[0-9]+\.[0-9]+)"/\1/p' app_mojo/build.gradle | head -n 1)
+            test -n "$version" || { echo 'Missing app version' >&2; exit 1; }
+            actual=$("$build_tools/aapt" dump badging "$apk" | sed -n "1s/.*versionName='\([^']*\)'.*/\1/p")
+            case "$actual" in "$version"|"$version-noruntime") ;; *) echo "Unexpected version: $actual" >&2; exit 1 ;; esac
+            sha256sum "$apk"
+          done
+      - name: Enable emulator hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install and launch both APKs on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
         with:
-          distribution: 'temurin'
-          java-version: '17'
-      - name: Create out directory
-        run: mkdir out
-      - name: Build Publishing .aab
-        if: github.repository_owner == 'MojoLauncher' && github.ref_name == 'v3_openjdk'
-        run: |
-          gradle :app_mojo:bundleFullGplay
-          mv app_mojo/build/outputs/bundle/fullGplay/app_mojo-full-gplay.aab out/app-gplay.aab
-
-      - name: Build Debug .apk
-        run: |
-          # Build the launcher
-          gradle :app_mojo:assembleFullDebug
-          mv app_mojo/build/outputs/apk/full/debug/app_mojo-full-debug.apk out/app-debug-full.apk
-
-      - name: Build Debug .apk (No runtime)
-        run: |
-          gradle :app_mojo:assembleNoruntimeDebug
-          mv app_mojo/build/outputs/apk/noruntime/debug/app_mojo-noruntime-debug.apk out/app-debug-noruntime.apk
-      - name: Build Nightly Release .apk
-        if: github.repository_owner == 'MojoLauncher' && github.ref_name == 'v3_openjdk'
-        run: |
-          gradle :app_mojo:assembleFullPubRelease
-          mv app_mojo/build/outputs/apk/full/pubRelease/app_mojo-full-pubRelease.apk out/MojoLauncher-release.apk
-      - name: Gen md5sums
-        run: |
-          md5sum out/app-debug-full.apk > out/app-debug-full.md5
-          md5sum out/app-debug-noruntime.apk > out/app-debug-noruntime.md5
-
-      - name: Upload Debug APK
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: scripts/android-smoke-test.sh
+      - name: Upload full test APK
         uses: actions/upload-artifact@v4
         with:
           name: app-debug
-          path: out/app-debug-full.apk
-
-      - name: Upload Debug APK (No runtime)
+          path: app_mojo/build/outputs/apk/full/debug/app_mojo-full-debug.apk
+          if-no-files-found: error
+      - name: Upload test APK without runtime
         uses: actions/upload-artifact@v4
         with:
           name: app-debug-noruntime
-          path: out/app-debug-noruntime.apk
+          path: app_mojo/build/outputs/apk/noruntime/debug/app_mojo-noruntime-debug.apk
+          if-no-files-found: error
 
-      - name: Release Nightly APK
-        if: github.repository_owner == 'MojoLauncher' && github.ref_name == 'v3_openjdk'
-        uses: softprops/action-gh-release@v3
+  publish-nightly:
+    name: Update nightly pre-release
+    needs: build
+    if: github.event_name == 'push' && github.repository == 'kushaladhikari982648-lgtm/Orbit-Launcher' && github.ref == 'refs/heads/arena/3d2867c6-orbit-launcher' && !startsWith(github.event.head_commit.message, 'Release Orbit Launcher 1.0.3') && !startsWith(github.event.head_commit.message, 'Re-release Orbit Launcher 1.0.3 with intro')
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    timeout-minutes: 360
+    steps:
+      - name: Check out full history for stable ancestry
+        uses: actions/checkout@v4
         with:
-          name: MojoLauncher Nightly Builds
-          prerelease: true
-          tag_name: nightly
-          body: |
-            MojoLauncher nightly build.
-            Commit hash: ${{ github.sha }}
-          files: |
-            out/MojoLauncher-release.apk
+          fetch-depth: 0
+      - name: Verify latest stable release is included
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/verify-nightly-base.sh
+      - name: Download full APK
+        uses: actions/download-artifact@v4
+        with:
+          name: app-debug
+          path: full
+      - name: Download APK without runtime
+        uses: actions/download-artifact@v4
+        with:
+          name: app-debug-noruntime
+          path: noruntime
+      - name: Publish nightly pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          # Recheck immediately before upload in case the stable release or tip changed.
+          guard_env=$(mktemp)
+          GITHUB_ENV="$guard_env" bash scripts/verify-nightly-base.sh
+          STABLE_TAG=$(sed -n 's/^STABLE_TAG=//p' "$guard_env")
+          STABLE_SOURCE=$(sed -n 's/^STABLE_SOURCE=//p' "$guard_env")
+          rm "$guard_env"
+          cp full/app_mojo-full-debug.apk Orbit-Launcher-nightly-full.apk
+          cp noruntime/app_mojo-noruntime-debug.apk Orbit-Launcher-nightly-noruntime.apk
+          printf 'Test build from commit %s on branch %s.\n\nIncludes latest stable release %s (source %s) plus subsequent changes. These APKs are debug-signed test builds, not production-signed. Back up game data before testing. The nightly tag remains at the first build; this commit identifies the APKs.\n' "$GITHUB_SHA" "$GITHUB_REF_NAME" "$STABLE_TAG" "$STABLE_SOURCE" > nightly-notes.txt
+          if gh release view nightly-orbit >/dev/null 2>&1; then
+            test "$(gh release view nightly-orbit --json isPrerelease --jq .isPrerelease)" = true
+            gh release upload nightly-orbit Orbit-Launcher-nightly-full.apk Orbit-Launcher-nightly-noruntime.apk --clobber
+            gh release edit nightly-orbit --prerelease --title "Orbit Launcher Nightly" --notes-file nightly-notes.txt
+          else
+            gh release create nightly-orbit Orbit-Launcher-nightly-full.apk Orbit-Launcher-nightly-noruntime.apk \
+              --target "$GITHUB_SHA" --prerelease --title "Orbit Launcher Nightly" --notes-file nightly-notes.txt
+          fi
+          # Delete only previously generated versioned nightly APKs after the new
+          # files have uploaded successfully; never touch stable release assets.
+          while IFS= read -r old; do
+            if [[ "$old" =~ ^Orbit-Launcher-[0-9]+\.[0-9]+\.[0-9]+-nightly-(full|noruntime)\.apk$ ]]; then
+              gh release delete-asset nightly-orbit "$old" --yes
+            fi
+          done < <(gh release view nightly-orbit --json assets --jq '.assets[].name')
 
-      - name: Upload AAB
-        uses: actions/upload-artifact@v4
+  publish-authorized-102:
+    name: Publish authorized version 1.0.2
+    needs: build
+    if: github.event_name == 'push' && github.repository == 'kushaladhikari982648-lgtm/Orbit-Launcher' && github.ref == 'refs/heads/arena/3d2867c6-orbit-launcher' && startsWith(github.event.head_commit.message, 'Release Orbit Launcher 1.0.2')
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
         with:
-          name: app-release-aab
-          path: out/app-gplay.aab
+          name: app-debug
+          path: full
+      - uses: actions/download-artifact@v4
+        with:
+          name: app-debug-noruntime
+          path: noruntime
+      - name: Publish version 1.0.2 once
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cp full/app_mojo-full-debug.apk Orbit-Launcher-1.0.2-full.apk
+          cp noruntime/app_mojo-noruntime-debug.apk Orbit-Launcher-1.0.2-noruntime.apk
+          sha256sum Orbit-Launcher-1.0.2-*.apk > SHA256SUMS-1.0.2.txt
+          cat > release-notes.txt <<'NOTES'
+          Orbit Launcher 1.0.2 includes installed Zalith/FCL-style renderer plugin support, Rust gl [experimental] plugin discovery, MobileGlues, launcher wallpaper and startup fixes, skin and performance settings updates.
 
-      - name: Upload onto the Google Play testing track
-        continue-on-error: true
-        if: github.repository_owner == 'MojoLauncher' && github.ref_name == 'v3_openjdk'
-        uses: r0adkll/upload-google-play@v1.1.5
+          Rust gl is a separate plugin APK and has not been verified on a physical device. Plugin compatibility, renderer performance and wallpaper behavior vary by device; install only plugins you trust. Proton has been removed.
+
+          The full APK includes a runtime; the no-runtime APK requires a separately installed runtime. Both use the existing debug application ID and debug signing key; they are not production-signed. Back up game data before updating. If installation reports a signature or version conflict, do not uninstall the existing app to work around it.
+          NOTES
+          gh release create orbit-v1.0.2 Orbit-Launcher-1.0.2-full.apk Orbit-Launcher-1.0.2-noruntime.apk SHA256SUMS-1.0.2.txt --target "$GITHUB_SHA" --title "Orbit Launcher 1.0.2" --notes-file release-notes.txt --latest
+
+  replace-authorized-102-rustgl:
+    name: Replace authorized 1.0.2 APKs with built-in RustGL
+    needs: build
+    if: github.event_name == 'push' && github.repository == 'kushaladhikari982648-lgtm/Orbit-Launcher' && github.ref == 'refs/heads/arena/3d2867c6-orbit-launcher' && startsWith(github.event.head_commit.message, 'Re-release Orbit 1.0.2 with built-in RustGL')
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
         with:
-          serviceAccountJsonPlainText: ${{ secrets.SERVICE_JSON }}
-          packageName: git.artdeell.mjlaunch
-          releaseFiles: out/app-gplay.aab
-          track: internal
-          inAppUpdatePriority: 5
+          name: app-debug
+          path: full
+      - uses: actions/download-artifact@v4
+        with:
+          name: app-debug-noruntime
+          path: noruntime
+      - name: Replace explicitly authorized 1.0.2 release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test "$(gh release view orbit-v1.0.2 --json isPrerelease --jq .isPrerelease)" = false
+          test "$(gh release view orbit-v1.0.2 --json isDraft --jq .isDraft)" = false
+          cp full/app_mojo-full-debug.apk Orbit-Launcher-1.0.2-full.apk
+          cp noruntime/app_mojo-noruntime-debug.apk Orbit-Launcher-1.0.2-noruntime.apk
+          sha256sum Orbit-Launcher-1.0.2-*.apk > SHA256SUMS-1.0.2.txt
+          cat > release-notes.txt <<NOTES
+          Orbit Launcher 1.0.2 re-release with **Rust gl [experimental] built in**. No separate RustGL APK is required; select Rust gl in Video settings or a profile on a device with GLES 3.
+
+          APK build source commit: $GITHUB_SHA. The original 1.0.2 tag is retained at its original commit; these replacement APKs are built from the commit above, not the original tag's source archive.
+
+          RustGL is experimental and has not been tested in gameplay on a physical device; GPU and Minecraft compatibility are not guaranteed. Its upstream notice says the renderer is used with its author's permission and does not grant a general public license; see the notices included in the app. Installed Zalith/FCL-style renderer plugins are also supported, but compatibility is not guaranteed. Proton has been removed.
+
+          The full APK includes a runtime; the no-runtime APK requires a separately installed runtime. Both use the existing debug application ID and debug signing key, not production signing. Back up game data before updating. If installation reports a signature or version conflict, do not uninstall the existing app to work around it.
+          NOTES
+          gh release upload orbit-v1.0.2 Orbit-Launcher-1.0.2-full.apk Orbit-Launcher-1.0.2-noruntime.apk SHA256SUMS-1.0.2.txt --clobber
+          gh release edit orbit-v1.0.2 --title 'Orbit Launcher 1.0.2' --notes-file release-notes.txt --latest
+
+  publish-authorized-103:
+    name: Publish authorized Christmas version 1.0.3
+    needs: build
+    if: github.event_name == 'push' && github.repository == 'kushaladhikari982648-lgtm/Orbit-Launcher' && github.ref == 'refs/heads/arena/3d2867c6-orbit-launcher' && startsWith(github.event.head_commit.message, 'Release Orbit Launcher 1.0.3')
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: app-debug
+          path: full
+      - uses: actions/download-artifact@v4
+        with:
+          name: app-debug-noruntime
+          path: noruntime
+      - name: Publish 1.0.3 once
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if gh release view orbit-v1.0.3 >/dev/null 2>&1; then
+            echo 'Release 1.0.3 already exists; refusing to replace it.' >&2
+            exit 1
+          fi
+          cp full/app_mojo-full-debug.apk Orbit-Launcher-1.0.3-full.apk
+          cp noruntime/app_mojo-noruntime-debug.apk Orbit-Launcher-1.0.3-noruntime.apk
+          sha256sum Orbit-Launcher-1.0.3-*.apk > SHA256SUMS-1.0.3.txt
+          cat > release-notes.txt <<NOTES
+          Merry Christmas to all! This release adds optional falling snow and a greeting. Turn Christmas decorations on or off in Settings → General. Low-end mode reduces animation work.
+
+          Includes the experimental RustGL branch build, updated OpenLTW, and manual import of compatible CurseForge files downloaded through its website. RustGL and renderer performance are not verified on physical devices and a black screen may still occur. Discord presence is not yet available. Automatic CurseForge browsing still requires a key.
+
+          APK build source commit: $GITHUB_SHA
+
+          The full APK includes a runtime. The no-runtime APK requires a separately installed runtime. These builds use the existing debug application ID and debug signing key; they are not production-signed. Back up your data before updating. If Android reports a signing or version conflict, do not uninstall the existing app to work around it.
+          NOTES
+          gh release create orbit-v1.0.3 Orbit-Launcher-1.0.3-full.apk Orbit-Launcher-1.0.3-noruntime.apk SHA256SUMS-1.0.3.txt --target "$GITHUB_SHA" --title 'Orbit Launcher 1.0.3 · Christmas' --notes-file release-notes.txt --latest
+
+  replace-authorized-103-intro:
+    name: Re-release 1.0.3 with approved intro
+    needs: build
+    if: github.event_name == 'push' && github.repository == 'kushaladhikari982648-lgtm/Orbit-Launcher' && github.ref == 'refs/heads/arena/3d2867c6-orbit-launcher' && startsWith(github.event.head_commit.message, 'Re-release Orbit Launcher 1.0.3 with intro')
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: app-debug
+          path: full
+      - uses: actions/download-artifact@v4
+        with:
+          name: app-debug-noruntime
+          path: noruntime
+      - name: Publish authorized replacement APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cp full/app_mojo-full-debug.apk Orbit-Launcher-1.0.3-full.apk
+          cp noruntime/app_mojo-noruntime-debug.apk Orbit-Launcher-1.0.3-noruntime.apk
+          sha256sum Orbit-Launcher-1.0.3-*.apk > SHA256SUMS-1.0.3.txt
+          cat > release-notes.txt <<NOTES
+          Merry Christmas to all! This re-release adds the approved landscape Orbit Launcher intro. Toggle the falling snow and greeting in Settings → General → Christmas decorations. Low-end mode reduces animation work.
+
+          Includes experimental RustGL, updated OpenLTW, and manual import of compatible CurseForge files downloaded through its website. RustGL and renderer performance are not verified on physical devices and a black screen may still occur. Discord presence is not yet available. Automatic CurseForge browsing still requires a key.
+
+          APK build source commit: $GITHUB_SHA
+
+          The full APK includes a runtime. The no-runtime APK requires a separately installed runtime. These builds use the existing debug application ID and debug signing key; they are not production-signed. Back up your data before updating. If Android reports a signing or version conflict, do not uninstall the existing app to work around it.
+          NOTES
+          if gh release view orbit-v1.0.3 >/dev/null 2>&1; then
+            test "$(gh release view orbit-v1.0.3 --json isDraft,isPrerelease --jq '.isDraft == false and .isPrerelease == false')" = true
+            gh release upload orbit-v1.0.3 Orbit-Launcher-1.0.3-full.apk Orbit-Launcher-1.0.3-noruntime.apk SHA256SUMS-1.0.3.txt --clobber
+            gh release edit orbit-v1.0.3 --title 'Orbit Launcher 1.0.3 · Christmas' --notes-file release-notes.txt --latest
+          else
+            gh release create orbit-v1.0.3 Orbit-Launcher-1.0.3-full.apk Orbit-Launcher-1.0.3-noruntime.apk SHA256SUMS-1.0.3.txt --target "$GITHUB_SHA" --title 'Orbit Launcher 1.0.3 · Christmas' --notes-file release-notes.txt --latest
+          fi

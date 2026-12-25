@@ -10,9 +10,9 @@ static def getDate() { return new Date().format('yyyyMMdd') }
 
 static def getDateSeconds() {
     if (System.getenv("GITHUB_ACTIONS") == "true") {
-        return Integer.parseInt(System.getenv("GITHUB_RUN_NUMBER"))
+        return 2000000 + Integer.parseInt(System.getenv("GITHUB_RUN_NUMBER"))
     } else {
-        return 172005
+        return 2000000
     }
 }
 
@@ -46,6 +46,9 @@ configurations {
         canBeResolved = true
     }
 }
+
+// Opt-in only: stable/release builds must not package the nightly intro.
+def orbitNightlyIntro = providers.gradleProperty("orbitNightlyIntro").map { it == "true" }.getOrElse(false)
 
 android {
     namespace 'git.artdeell.mojo'
@@ -82,7 +85,7 @@ android {
         minSdkVersion 21
         targetSdkVersion 36
         versionCode getDateSeconds()
-        versionName getVersionName()
+        versionName "1.0.3"
         multiDexEnabled false //important
         resValue 'string', 'curseforge_api_key', getCFApiKey()
         resValue 'string', 'group_id', 'git.artdeell'
@@ -103,6 +106,7 @@ android {
 
     buildTypes {
         debug {
+            buildConfigField 'boolean', 'ORBIT_NIGHTLY_INTRO', orbitNightlyIntro.toString()
             applicationIdSuffix '.debug'
             minifyEnabled false
             shrinkResources false
@@ -123,6 +127,7 @@ android {
         }
 
         release {
+            buildConfigField 'boolean', 'ORBIT_NIGHTLY_INTRO', 'false'
             // Don't set to true or java.awt will be a.a or something similar.
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
@@ -162,6 +167,14 @@ android {
             enableSplit = false
         }
     }
+
+    if (orbitNightlyIntro) {
+        sourceSets.debug.java.srcDir('src/nightlyIntro/java')
+        sourceSets.debug.assets.srcDir('src/nightlyIntro/assets')
+        sourceSets.debug.manifest.srcFile('src/nightlyIntro/AndroidManifest.xml')
+    }
+
+    sourceSets.main.jniLibs.srcDir("$buildDir/orbit-renderers/jniLibs")
 
     packagingOptions {
         jniLibs {

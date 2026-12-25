@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- App name part -->
-    <string name="app_short_name">MJLauncher</string>
+    <string name="app_short_name">Orbit Launcher</string>
 
     <!-- Action bar part -->
 
@@ -21,7 +21,7 @@
     <string name="alerttitle_installmod">Select a mod installer</string>
 
     <!-- Error messages -->
-    <string name="error_fatal">MJLauncher has unexpectedly crashed</string>
+    <string name="error_fatal">Orbit Launcher has unexpectedly crashed</string>
     <string name="error_no_version">No version!</string>
     <string name="error_show_more">Show more</string>
     <string name="error_show_less">Show less</string>
@@ -245,7 +245,7 @@
     <string name="color_default_hex" translatable="false">FFFF0000</string>
     <string name="notif_channel_name">General</string>
     <string name="notif_channel_id" translatable="false">channel_id</string>
-    <string name="lazy_service_default_title">MJ Foreground Service</string>
+    <string name="lazy_service_default_title">Orbit Launcher Foreground Service</string>
     <string name="mcl_setting_veroption_installed">Installed</string>
     <string name="use_global_default">(Use global default)</string>
     <string name="default_control">Default controlmap</string>
@@ -276,7 +276,7 @@
     <string name="preference_gyro_sample_rate_description">If you have performance issues with gyroscope controls, increase this.</string>
     <string name="microsoft_login_retry_later">Too many requests, please try again later.</string>
     <string name="microsoft_login_generic">Error: %s</string>
-    <string name="storage_required">MJLauncher requires external storage to be attached. Please reconnect it and restart the app.</string>
+    <string name="storage_required">Orbit Launcher requires external storage to be attached. Please reconnect it and restart the app.</string>
     <string name="mcl_setting_title_buttonallcaps">Only use capital letters in button labels</string>
     <string name="mcl_setting_subtitle_buttonallcaps">Disable this if you want to use lowercase letters in your controls.</string>
     <string name="create_instance">Create new instance</string>
@@ -375,13 +375,13 @@
     <string name="notif_download_finished_desc">Click here to start it!</string>
     <string name="preference_category_gestures">Gestures</string>
     <string name="preference_category_buttons">Buttons</string>
-    <string name="preference_category_experimental_settings">Experimental fuckury</string>
+    <string name="preference_category_experimental_settings">Experimental settings</string>
     <string name="preference_category_java_tweaks">Java Tweaks</string>
     <string name="preference_category_main_categories">Categories</string>
     <string name="preference_category_miscellaneous">Miscellaneous settings</string>
     <string name="preference_category_video">Video settings</string>
     <string name="notification_permission_dialog_title">Permission request</string>
-    <string name="notification_permission_dialog_text">MJLauncher requires a permission to post notifications to prevent game/modpack downloads from stopping when you leave the app. Without this permission, Android may shut down your downloads when you put MJLauncher in background mode.</string>
+    <string name="notification_permission_dialog_text">Orbit Launcher requires a permission to post notifications to prevent game/modpack downloads from stopping when you leave the app. Without this permission, Android may shut down your downloads when you put Orbit Launcher in background mode.</string>
     <string name="notification_permission_toast">You can always change your mind later by going into Settings</string>
     <string name="preference_ask_for_notification_title">Allow notifications</string>
     <string name="preference_ask_for_notification_description">Click to re-request the notification permission, required for game/modpack background downloads to work properly.</string>
@@ -478,7 +478,7 @@
     <string name="vml_err_nomem">Out of RAM</string>
     <string name="vml_err_exists">The VM is already loaded</string>
     <string name="vml_err_inval">Bad arguments</string>
-    <string name="gr_err_renderer_load_Failed">Failed to load renderer library</string>
+    <string name="gr_err_renderer_load_Failed">Failed to load renderer library. The file, a native dependency, or the phone’s graphics driver may be unavailable. Check the game log and try another renderer.</string>
     <string name="ltw_4x_msaa_warning_msg">It appears that you have turned on "Force 4x MSAA" in Developer settings. Please turn it off to avoid rendering issues.</string>
     <string name="no_instance">No instance is selected. Please create an instance or select one.</string>
     <string name="downloading_java_runtime_uni">Downloading runtime, stage 1/2 (%.2f/%.2f MB)</string>
@@ -544,7 +544,7 @@
     <string name="pref_blocklist_disable_title">Disable server blocklist</string>
     <string name="pref_blocklist_disable_description">Prevent the MC server blocklist from loading. This allows you to play on blocked servers (like 6b6t.org)</string>
     <string name="driver_default_name">Built-in driver</string>
-    <string name="driver_default_extra_name">MJLauncher</string>
+    <string name="driver_default_extra_name">Orbit Launcher</string>
     <string name="driver_config_title">Installed Drivers</string>
     <string name="driver_config_pref_title">Vulkan Driver</string>
     <string name="driver_config_pref_subtitle">Manage installed AdrenoTools Vulkan drivers and install new</string>
@@ -566,4 +566,21 @@
     <string name="pref_clean_partfiles_subtitle">Clear partially downloaded game files. %.2f MB of space in use</string>
     <string name="clean_partfiles_wait">Clearing download cache…</string>
     <string name="warn_auth_type_missing">%s is not available, using local account</string>
+    <string name="export_modpack">Export selected profile</string>
+    <string name="export_modpack_warning">Export mods, configuration, resource packs and shader packs as a Modrinth-format file? Worlds, accounts and launcher files are excluded. Configuration files can contain private information; review them before sharing. Only redistribute content you have permission to share.</string>
+    <string name="export_modpack_done">Modpack exported.</string>
+    <string name="export_modpack_failed">Could not export modpack: %1$s</string>
+    <string name="download_source">Download source</string>
+    <string name="curseforge_key_title">CurseForge API key</string>
+    <string name="curseforge_key_help">CurseForge requires an API key. Enter your own key here, or clear it to use the build-provided key. The key is stored in app-private preferences and sent only to api.curseforge.com. Some files cannot be downloaded automatically due to their authors’ settings.</string>
+    <string name="curseforge_key_required">Automatic CurseForge search needs an API key. Without one, open the CurseForge website, download a compatible file, and use Import downloaded file.</string>
+    <string name="curseforge_dependencies_manual">CurseForge dependencies are not installed automatically. Check the project’s required dependencies before launching.</string>
+    <string name="manual_curseforge_site">CurseForge website</string>
+    <string name="manual_import_file">Import downloaded file</string>
+    <string name="manual_browser_missing">No browser is available to open CurseForge.</string>
+    <string name="manual_file_invalid">Choose a .jar for mods or a .zip for resource packs and shaders.</string>
+    <string name="manual_import_confirm">Install %1$s into profile %2$s (%3$s, %4$s)?\n\nYou must check the game version, loader and dependencies yourself. Only import files you trust.</string>
+    <string name="christmas_theme_title">Christmas decorations</string>
+    <string name="christmas_theme_summary">Show falling snow and a Christmas greeting in the launcher.</string>
+    <string name="christmas_greeting">Merry Christmas to all! ❄</string>
 </resources>

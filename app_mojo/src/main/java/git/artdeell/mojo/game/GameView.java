@@ -10,6 +10,8 @@ import static git.artdeell.mojo.CallbackBridge.windowWidth;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
+import android.hardware.display.DisplayManager;
+import android.hardware.input.InputManager;
 import android.os.Build;
 import android.util.AttributeSet;
 import android.util.Log;
@@ -52,6 +54,10 @@ public class GameView extends FrameLayout implements PlatformGrabListener, Surfa
 
     private final SurfaceProvider mSurfaceProvider = LauncherPreferences.PREF_USE_ALTERNATE_SURFACE ? new SurfaceViewSurfaceProvider() : new TextureViewSurfaceProvider();
     private boolean mRefreshOnly = true;
+    // The surface must be sized once for each new provider, but not reallocated for
+    // display-rate changes or duplicate layout notifications.
+    private int mSurfaceWidth = 0;
+    private int mSurfaceHeight = 0;
     /* Surface ready listener, used by the activity to launch minecraft */
     SurfaceReadyListener mSurfaceReadyListener = null;
     final Object mSurfaceReadyListenerLock = new Object();
@@ -64,6 +70,27 @@ public class GameView extends FrameLayout implements PlatformGrabListener, Surfa
     private TouchEventProcessor mCurrentTouchProcessor = mInGUIProcessor;
     private AndroidPointerCapture mPointerCapture;
     private boolean mLastGrabState = false;
+    private boolean mUseSystemMouse = false;
+    private final InputManager.InputDeviceListener mMouseDevices = new InputManager.InputDeviceListener() {
+        @Override public void onInputDeviceAdded(int id) { updatePhysicalMouse(); }
+        @Override public void onInputDeviceRemoved(int id) { updatePhysicalMouse(); }
+        @Override public void onInputDeviceChanged(int id) { updatePhysicalMouse(); }
+    };
+    private void updatePhysicalMouse() {
+        boolean connected = false;
+        if (LauncherPreferences.DEFAULT_PREF.getBoolean("physical_mouse", false)) {
+            for (int id : InputDevice.getDeviceIds()) {
+                InputDevice device = InputDevice.getDevice(id);
+                if (device != null && !device.isVirtual() && (device.getSources() & InputDevice.SOURCE_MOUSE) == InputDevice.SOURCE_MOUSE) {
+                    connected = true;
+                    break;
+                }
+            }
+        }
+        mUseSystemMouse = connected;
+        if (mCursorView != null) mCursorView.setSystemMouseMode(connected);
+        if (mPointerCapture != null && Tools.isAndroid8OrHigher()) mPointerCapture.setSystemMouseMode(connected);
+    }
     double cursorRatioX = 0;
     double cursorRatioY = 0;
 
@@ -78,18 +105,50 @@ public class GameView extends FrameLayout implements PlatformGrabListener, Surfa
         Platform.addGrabListener(this);
     }
 
+    private final DisplayManager.DisplayListener mDisplayListener = new DisplayManager.DisplayListener() {
+        @Override public void onDisplayAdded(int displayId) { }
+        @Override public void onDisplayRemoved(int displayId) { }
+        @Override public void onDisplayChanged(int displayId) {
+            if (mSurface == null) return;
+            Display display = mSurface.getDisplay();
+            if (display != null && display.getDisplayId() == displayId && Math.abs(display.getRefreshRate() - windowRate) > 0.1f) {
+                refreshSize();
+            }
+        }
+    };
+
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        DisplayManager manager = (DisplayManager) getContext().getSystemService(Context.DISPLAY_SERVICE);
+        if (manager != null) manager.registerDisplayListener(mDisplayListener, null);
+        InputManager input = (InputManager) getContext().getSystemService(Context.INPUT_SERVICE);
+        if (input != null) input.registerInputDeviceListener(mMouseDevices, null);
+        updatePhysicalMouse();
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        DisplayManager manager = (DisplayManager) getContext().getSystemService(Context.DISPLAY_SERVICE);
+        if (manager != null) manager.unregisterDisplayListener(mDisplayListener);
+        InputManager input = (InputManager) getContext().getSystemService(Context.INPUT_SERVICE);
+        if (input != null) input.unregisterInputDeviceListener(mMouseDevices);
+        if (mPointerCapture != null && Tools.isAndroid8OrHigher()) { mPointerCapture.detach(); mPointerCapture = null; }
+        super.onDetachedFromWindow();
+    }
+
     // This is required to actually get the CursorView object
     @Override
     public void onFinishInflate(){
         super.onFinishInflate();
         mCursorView = findViewById(R.id.main_cursorview);
         Platform.setCursorImplementor(mCursorView);
+        updatePhysicalMouse();
     }
 
     @RequiresApi(api = Build.VERSION_CODES.O)
     private void setUpPointerCapture() {
         if(mPointerCapture != null) mPointerCapture.detach();
         mPointerCapture = new AndroidPointerCapture(mCursorView, this);
+        mPointerCapture.setSystemMouseMode(mUseSystemMouse);
     }
 
     /** Initialize the view and all its settings
@@ -100,6 +159,8 @@ public class GameView extends FrameLayout implements PlatformGrabListener, Surfa
         if (Tools.isAndroid8OrHigher()) setUpPointerCapture();
         mInGUIProcessor.setAbstractTouchpad(mCursorView);
         mRefreshOnly = isAlreadyRunning;
+        mSurfaceWidth = 0;
+        mSurfaceHeight = 0;
         mSurface = mSurfaceProvider.create(getContext(), this);
         this.addView(mSurface);
         this.mCursorView.bringToFront();
@@ -119,8 +180,8 @@ public class GameView extends FrameLayout implements PlatformGrabListener, Surfa
         for (int i = 0; i < e.getPointerCount(); i++) {
             int toolType = e.getToolType(i);
             if(toolType == MotionEvent.TOOL_TYPE_MOUSE) {
-                if(Tools.isAndroid8OrHigher() &&
-                        mPointerCapture != null) {
+                if(Tools.isAndroid8OrHigher() && mPointerCapture != null &&
+                        (!mUseSystemMouse || Platform.isGrabbing())) {
                     mPointerCapture.handleAutomaticCapture();
                     return true;
                 }
@@ -287,7 +348,11 @@ public class GameView extends FrameLayout implements PlatformGrabListener, Surfa
         // Default to 60Hz update rate if we can't fetch Display object
         windowRate = current != null ? current.getRefreshRate() : 60f;
         MojoExec.setDisplayParams(windowWidth, windowHeight, windowRate);
-        mSurfaceProvider.updateSize();
+        if (SurfaceResizePolicy.needsResize(mSurfaceWidth, mSurfaceHeight, newWidth, newHeight)) {
+            mSurfaceWidth = newWidth;
+            mSurfaceHeight = newHeight;
+            mSurfaceProvider.updateSize();
+        }
     }
 
     private void realStart(){
@@ -318,6 +383,7 @@ public class GameView extends FrameLayout implements PlatformGrabListener, Surfa
 
     @Override
     public void onGrabState(boolean isGrabbing) {
+        if (mPointerCapture != null && Tools.isAndroid8OrHigher()) mPointerCapture.updateCapture();
         if(mLastGrabState != isGrabbing) {
             Log.i("MGLSurface", "Grabbing state changed! " + mLastGrabState + " -> " + isGrabbing);
             mCurrentTouchProcessor.prepareForSwitching();

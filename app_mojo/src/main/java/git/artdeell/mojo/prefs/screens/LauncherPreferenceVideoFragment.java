@@ -53,6 +53,8 @@ public class LauncherPreferenceVideoFragment extends LauncherPreferenceFragment 
             resolutionSeekbar.setValue(resolution);
         }
 
+        requirePreference("high_refresh_rate", SwitchPreferenceCompat.class).setVisible(Build.VERSION.SDK_INT >= Build.VERSION_CODES.M);
+
         // Sustained performance is only available since Nougat
         SwitchPreferenceCompat sustainedPerfSwitch = requirePreference("sustainedPerformance",
                 SwitchPreferenceCompat.class);
@@ -60,12 +62,10 @@ public class LauncherPreferenceVideoFragment extends LauncherPreferenceFragment 
         sustainedPerfSwitch.setChecked(LauncherPreferences.PREF_SUSTAINED_PERFORMANCE);
 
         requirePreference("alternate_surface", SwitchPreferenceCompat.class).setChecked(LauncherPreferences.PREF_USE_ALTERNATE_SURFACE);
-        requirePreference("force_vsync", SwitchPreferenceCompat.class).setChecked(LauncherPreferences.PREF_FORCE_VSYNC);
-
         // Show ANGLE switch only if AnglePlugin is available
         if(hasAngle == null) {
             GLESProvider provider = GLESProvider.getGlesProvider(getContext(), true);
-            hasAngle = provider instanceof GLESProvider.ExternalAngleProvider || provider instanceof GLESProvider.SystemAngleProvider;
+            hasAngle = provider instanceof GLESProvider.SystemAngleProvider;
         }
 
         SwitchPreferenceCompat angleSwitch = requirePreference("use_angle", SwitchPreferenceCompat.class);
@@ -77,6 +77,24 @@ public class LauncherPreferenceVideoFragment extends LauncherPreferenceFragment 
         RendererCache list = RendererCache.getCompatibleRenderers(getContext());
         rendererListPreference.setEntries(list.rendererDisplayNames);
         rendererListPreference.setEntryValues(list.rendererIds.toArray(new String[0]));
+        rendererListPreference.setOnPreferenceChangeListener((preference, value) -> {
+            // A profile-specific selection takes priority at launch. When the user
+            // explicitly selects a bundled renderer or renderer plugin here, apply it to this profile
+            // too so a previously auto-saved LTW override cannot silently win.
+            String id = (String) value;
+            if (id.equals("orbit_mobileglues") || id.equals("orbit_rustgl") || id.startsWith(git.artdeell.mojo.game.renderer.plugins.FclRendererPlugin.PREFIX)) {
+                git.artdeell.mojo.instances.Instance instance = git.artdeell.mojo.instances.Instances.loadSelectedInstance();
+                if (instance != null) {
+                    instance.renderer = id;
+                    try { instance.write(); }
+                    catch (java.io.IOException e) {
+                        git.artdeell.mojo.Tools.showErrorRemote(e);
+                        return false;
+                    }
+                }
+            }
+            return true;
+        });
 
 
         Preference drivers = requirePreference("manageDrivers");
@@ -99,6 +117,11 @@ public class LauncherPreferenceVideoFragment extends LauncherPreferenceFragment 
         super.onResume();
         Activity activity = getActivity();
         if(activity != null) {
+            // Refresh after returning from installing or removing a renderer APK.
+            RendererCache list = RendererCache.getCompatibleRenderers(activity);
+            ListPreference renderer = requirePreference("renderer", ListPreference.class);
+            renderer.setEntries(list.rendererDisplayNames);
+            renderer.setEntryValues(list.rendererIds.toArray(new String[0]));
             requirePreference("ignoreNotch").setVisible(LauncherPreferences.hasNotch(activity));
         }
     }
@@ -110,8 +133,6 @@ public class LauncherPreferenceVideoFragment extends LauncherPreferenceFragment 
     }
 
     private void computeVisibility(){
-        requirePreference("force_vsync", SwitchPreferenceCompat.class)
-                .setVisible(LauncherPreferences.PREF_USE_ALTERNATE_SURFACE);
         updateDriversPref();
     }
 

@@ -5,13 +5,16 @@ import android.Manifest;
 import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.net.Uri;
 import android.system.Os;
 import android.view.View;
 import android.widget.ImageButton;
 import android.widget.Toast;
+import git.artdeell.mojo.views.LauncherBackgroundVideo;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -39,7 +42,7 @@ import git.artdeell.mojo.utils.lifecycle.ContextAwareDoneListener;
 import git.artdeell.mojo.utils.lifecycle.ContextExecutor;
 import git.artdeell.mojo.modding.modpacks.imagecache.IconCacheJanitor;
 import git.artdeell.mojo.prefs.LauncherPreferences;
-import git.artdeell.mojo.prefs.screens.LauncherPreferenceFragment;
+import git.artdeell.mojo.prefs.screens.SettingsWorkspaceFragment;
 import git.artdeell.mojo.progresskeeper.ProgressKeeper;
 import git.artdeell.mojo.progresskeeper.TaskCountListener;
 import git.artdeell.mojo.services.ProgressServiceKeeper;
@@ -54,6 +57,13 @@ public class LauncherActivity extends BaseActivity {
     private FragmentContainerView mFragmentView;
     private ImageButton mSettingsButton;
     private ProgressLayout mProgressLayout;
+    private LauncherBackgroundVideo mBackgroundVideo;
+    private git.artdeell.mojo.views.LauncherBackgroundImage mBackgroundImage;
+    private boolean mForeground;
+    private git.artdeell.mojo.views.ChristmasSnowView mChristmasSnow;
+    private final SharedPreferences.OnSharedPreferenceChangeListener mChristmasPreferenceListener = (preferences, key) -> {
+        if ("christmas_theme".equals(key) || "low_end_mode".equals(key)) runOnUiThread(this::applyChristmasTheme);
+    };
     private ProgressServiceKeeper mProgressServiceKeeper;
     private NotificationManager mNotificationManager;
     private static ActivityResultLauncher<String> mRequestPermissionLauncher;
@@ -62,6 +72,9 @@ public class LauncherActivity extends BaseActivity {
     private final FragmentManager.FragmentLifecycleCallbacks mFragmentCallbackListener = new FragmentManager.FragmentLifecycleCallbacks() {
         @Override
         public void onFragmentResumed(@NonNull FragmentManager fm, @NonNull Fragment f) {
+            if (fm != getSupportFragmentManager()) return;
+            applyLauncherBackground();
+            applyChristmasTheme();
             mSettingsButton.setImageDrawable(ContextCompat.getDrawable(getBaseContext(), f instanceof MainMenuFragment
                     ? R.drawable.ic_px_sliders : R.drawable.ic_px_home));
         }
@@ -92,7 +105,7 @@ public class LauncherActivity extends BaseActivity {
         if(manager.isStateSaved()) return;
         Fragment fragment = manager.findFragmentById(mFragmentView.getId());
         if(fragment instanceof MainMenuFragment){
-            Tools.swapFragment(this, LauncherPreferenceFragment.class, SETTING_FRAGMENT_TAG, null);
+            Tools.swapFragment(this, SettingsWorkspaceFragment.class, SETTING_FRAGMENT_TAG, null);
         } else{
             // The setting button doubles as a home button now
             Tools.backToMainMenu(this);
@@ -208,11 +221,18 @@ public class LauncherActivity extends BaseActivity {
     protected void onResume() {
         super.onResume();
         ContextExecutor.setActivity(this);
+        mForeground = true;
+        applyLauncherBackground();
+        applyChristmasTheme();
         InstanceInstaller.postInstallCheck(this);
     }
 
     @Override
     protected void onPause() {
+        mForeground = false;
+        if (mChristmasSnow != null) mChristmasSnow.setRunning(false, false);
+        if (mBackgroundVideo != null) mBackgroundVideo.stop();
+        if (mBackgroundImage != null) mBackgroundImage.stop();
         super.onPause();
         ContextExecutor.clearActivity();
     }
@@ -220,11 +240,20 @@ public class LauncherActivity extends BaseActivity {
     @Override
     protected void onStart() {
         super.onStart();
+        LauncherPreferences.DEFAULT_PREF.registerOnSharedPreferenceChangeListener(mChristmasPreferenceListener);
         getSupportFragmentManager().registerFragmentLifecycleCallbacks(mFragmentCallbackListener, true);
     }
 
     @Override
+    protected void onStop() {
+        LauncherPreferences.DEFAULT_PREF.unregisterOnSharedPreferenceChangeListener(mChristmasPreferenceListener);
+        super.onStop();
+    }
+
+    @Override
     protected void onDestroy() {
+        if (mBackgroundVideo != null) mBackgroundVideo.stop();
+        if (mBackgroundImage != null) mBackgroundImage.stop();
         super.onDestroy();
         mProgressLayout.cleanUpObservers();
         ProgressKeeper.removeTaskCountListener(mProgressLayout);
@@ -323,7 +352,56 @@ public class LauncherActivity extends BaseActivity {
     }
 
     /** Stuff all the view boilerplate here */
+    public void applyLauncherBackground() {
+        if (mBackgroundVideo == null || mBackgroundImage == null || mFragmentView == null) return;
+        Fragment current = getSupportFragmentManager().findFragmentById(R.id.container_fragment);
+        String uri = LauncherPreferences.DEFAULT_PREF.getString("launcher_video_background", "");
+        if (!mForeground || !(current instanceof MainMenuFragment || current instanceof SettingsWorkspaceFragment) || uri.isEmpty()) {
+            mBackgroundVideo.stop(); mBackgroundVideo.setVisibility(View.GONE);
+            mBackgroundImage.stop(); mBackgroundImage.setVisibility(View.GONE);
+            return;
+        }
+        try {
+            Uri parsed = Uri.parse(uri);
+            if (!"content".equals(parsed.getScheme())) throw new IllegalArgumentException("Invalid wallpaper URI");
+            String mime = getContentResolver().getType(parsed);
+            String path = parsed.toString().toLowerCase(java.util.Locale.ROOT);
+            boolean image = (mime != null && mime.startsWith("image/")) || path.endsWith(".gif") || path.endsWith(".png") || path.endsWith(".jpg") || path.endsWith(".jpeg") || path.endsWith(".webp");
+            if (image) {
+                mBackgroundVideo.stop(); mBackgroundVideo.setVisibility(View.GONE);
+                mBackgroundImage.setVisibility(View.VISIBLE);
+                mBackgroundImage.play(parsed, "image/gif".equalsIgnoreCase(mime) || path.endsWith(".gif"));
+            } else {
+                mBackgroundImage.stop(); mBackgroundImage.setVisibility(View.GONE);
+                mBackgroundVideo.setVisibility(View.VISIBLE); mBackgroundVideo.play(parsed);
+            }
+        } catch (RuntimeException e) {
+            mBackgroundVideo.stop(); mBackgroundVideo.setVisibility(View.GONE);
+            mBackgroundImage.stop(); mBackgroundImage.setVisibility(View.GONE);
+            Toast.makeText(this, R.string.launcher_video_error, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void applyChristmasTheme() {
+        boolean enabled = LauncherPreferences.DEFAULT_PREF.getBoolean("christmas_theme", true);
+        if (mChristmasSnow != null) mChristmasSnow.setRunning(mForeground && enabled,
+                LauncherPreferences.DEFAULT_PREF.getBoolean("low_end_mode", false));
+        View greeting = findViewById(R.id.christmas_greeting);
+        if (greeting != null) greeting.setVisibility(enabled ? View.VISIBLE : View.GONE);
+    }
+
     private void bindViews(){
+        mChristmasSnow = findViewById(R.id.christmas_snow);
+        mBackgroundVideo = findViewById(R.id.launcher_background_video);
+        mBackgroundImage = findViewById(R.id.launcher_background_image);
+        if (mBackgroundImage != null) mBackgroundImage.setErrorListener(() -> {
+            mBackgroundImage.setVisibility(View.GONE);
+            Toast.makeText(this, R.string.launcher_video_error, Toast.LENGTH_LONG).show();
+        });
+        if (mBackgroundVideo != null) mBackgroundVideo.setErrorListener(() -> {
+            mBackgroundVideo.setVisibility(View.GONE);
+            Toast.makeText(this, R.string.launcher_video_error, Toast.LENGTH_LONG).show();
+        });
         mFragmentView = findViewById(R.id.container_fragment);
         mSettingsButton = findViewById(R.id.setting_button);
         mProgressLayout = findViewById(R.id.progress_layout);

@@ -335,7 +335,8 @@ public class FolderProvider extends DocumentsProvider {
             if(parent.canWrite()) flags |= Document.FLAG_SUPPORTS_DELETE;
         }
 
-        final String displayName = file.getName();
+        final String displayName = file.equals(BASE_DIR)
+                ? getContext().getString(R.string.app_short_name) : file.getName();
         final String mimeType = getMimeType(file);
         if (mimeType.startsWith("image/")) flags |= Document.FLAG_SUPPORTS_THUMBNAIL;
 
