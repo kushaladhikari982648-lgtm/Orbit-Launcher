@@ -5,7 +5,7 @@ import subprocess
 import time
 import xml.etree.ElementTree as ET
 
-PKG = 'git.artdeell.mjlaunch.debug'
+PKG = 'net.ol.orbitlauncher.debug'
 
 def adb(*args):
     return subprocess.check_output(['adb', *args], text=True, timeout=40)

@@ -180,7 +180,7 @@
     <string name="generic_debug">Debug</string>
     <string name="modpack_download_downloading_mods_fc">Baixant mods (Fitxer %d de %d)</string>
     <string name="modpack_download_applying_overrides">Aplicant anul·lacions (%d/%d)</string>
-    <string name="modpack_install_notification_title">Instal·lador de Modpacks del MJ</string>
+    <string name="modpack_install_notification_title">Instal·lador de Modpacks d’Orbit Launcher</string>
     <string name="modpack_install_notification_success">Prem ací per acabar la instal·lació del modpack</string>
     <string name="modpack_install_notification_data_not_available">No s\'ha pogut baixar la informació del carregador de mods</string>
     <string name="modpack_install_modloader_download_failed">No s\'ha pogut baixar els fitxers del carregador de mods</string>
