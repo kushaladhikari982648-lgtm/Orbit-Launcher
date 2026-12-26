@@ -91,8 +91,11 @@ public class DataMigrator {
     public void migrateData(){
         String authority = uri.getAuthority();
         if(authority == null) return;
-        // Shouldn't allow importing from any non-Mojo app
-        if(!authority.contains(activity.getString(R.string.group_id))) {
+        // Accept the new Orbit authority and the known legacy launcher authorities.
+        if(!authority.startsWith(activity.getString(R.string.group_id) + ".")
+                && !authority.startsWith("git.artdeell.mjlaunch.scoped.gamefolder")
+                && !authority.startsWith("git.artdeell.mojo.scoped.gamefolder")
+                && !authority.startsWith("git.artdeell.mojo.pub.scoped.gamefolder")) {
             Toast.makeText(activity, R.string.migration_progress_foreign, Toast.LENGTH_LONG).show();
             return;
         }

@@ -17,16 +17,22 @@ Orbit Launcher is an Android launcher for Minecraft: Java Edition, built on Mojo
 - Browse and import modpacks using the launcher's existing modpack tools.
 - View, enable, disable, and delete installed mod files in the selected profile; view and delete downloaded resource and shader packs.
 - Custom controls, Java installer, game-directory access, and log sharing.
-- Home-screen wallpapers support muted looping video (including device-supported MP4), GIF, and device-supported still images; animated WebP requires Android 9 or later. Use Tools → Launcher wallpaper. Playback and codecs depend on the device. Low-end mode loads smaller download thumbnails. The Video settings tab adjusts home panel opacity, and Controls adjusts the in-game settings handle size. Drag the FPS counter to reposition it.
+- Home-screen wallpapers support muted looping video (including device-supported MP4), GIF, and device-supported still images; animated WebP requires Android 9 or later. Use Tools → Launcher wallpaper. Playback and codecs depend on the device. Low-end mode loads smaller download thumbnails. The Launcher settings tab adjusts home panel opacity and transparency, and Controls adjusts the in-game settings handle size. Drag the FPS counter to reposition it.
 - An optional high-refresh-rate request for the game window on Android 6 and later. Android and the device decide whether to honor it; the option does not raise the game FPS limit.
 
 These changes are under development and need testing on Android devices. Downloads require an internet connection; CurseForge support requires an API key at build time.
+
+## Launcher customization and downloads
+
+Open **Settings → Launcher** to adjust panel transparency or edit the dashboard layout. The editor provides the existing launcher actions as draggable buttons; tap a placed button to rename or remove it, then use **Save** to return to the dashboard. Positions are saved independently of screen size.
+
+The download website is [Orbit Launcher downloads](https://kushaladhikari982648-lgtm.github.io/Orbit-Launcher/). Its button uses a same-origin `download/latest.apk` URL, and the release deployment workflow refreshes that file and its release metadata after a published release. The application ID in this source is `net.ol.orbitlauncher`; previously published APKs may use the older ID.
 
 On supported Android file managers, the launcher’s document-provider entry is named **Orbit Launcher**. Existing files stay in their current storage location; Android may still show the application ID in the physical `Android/data` path.
 
 ## Stable release
 
-[Orbit Launcher 1.0.2](https://github.com/kushaladhikari982648-lgtm/Orbit-Launcher/releases/tag/orbit-v1.0.2) is the current release. Its replacement APKs include built-in RustGL; the release notes identify their source commit, while the original 1.0.2 tag remains unchanged. The APKs retain the existing debug signing key and debug application ID for compatibility; they are **not production-signed**. Back up game data before installing, and do not uninstall an existing app to resolve a signing mismatch.
+[Orbit Launcher 1.0.2](https://github.com/kushaladhikari982648-lgtm/Orbit-Launcher/releases/tag/orbit-v1.0.2) is the current release. Its replacement APKs include built-in RustGL; the release notes identify their source commit, while the original 1.0.2 tag remains unchanged. The APKs retain the existing debug signing key; previously published APKs use the older debug application ID, while this source uses `net.ol.orbitlauncher`. They are **not production-signed**. Back up game data before installing, and do not uninstall an existing app to resolve a signing mismatch.
 
 ## Test builds
 
@@ -50,7 +56,7 @@ The APK is generated under `app_mojo/build/outputs/apk/full/debug/`. On Windows 
 
 ## Credits and license
 
-This codebase is based on [MojoLauncher](https://github.com/MojoLauncher/MojoLauncher), which builds on [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher). The launcher icon comes from the linked [reference repository](https://github.com/kushaladhikari982648-lgtm/issues). Thank you to all upstream contributors and the authors of the included components. See [LICENSE](LICENSE) and the notices in `app_mojo/src/main/assets/licenses` for license information.
+This codebase is based on [MojoLauncher](https://github.com/MojoLauncher/MojoLauncher), which builds on [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher). The launcher icon is a Minecraft grass block. Thank you to all upstream contributors and the authors of the included components. See [LICENSE](LICENSE) and the notices in `app_mojo/src/main/assets/licenses` for license information.
 
 ### Built-in experimental renderers
 

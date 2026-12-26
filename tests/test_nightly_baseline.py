@@ -52,7 +52,7 @@ case "$*" in
     def test_publish_scope_and_old_asset_cleanup(self):
         workflow = (ROOT/'.github/workflows/android.yml').read_text()
         job = workflow.split('  publish-nightly:', 1)[1].split('  publish-authorized-102:', 1)[0]
-        self.assertIn("github.ref == 'refs/heads/arena/3d2867c6-orbit-launcher'", job)
+        self.assertIn("github.ref == 'refs/heads/arena/855b4a32-orbit-launcher'", job)
         self.assertEqual(job.count('bash scripts/verify-nightly-base.sh'), 2)
         self.assertIn('gh release delete-asset nightly-orbit', job)
         self.assertNotIn('delete-asset orbit-v1.0.2', job)

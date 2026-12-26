@@ -43,9 +43,12 @@ import git.artdeell.mojo.utils.lifecycle.ContextExecutor;
 import git.artdeell.mojo.modding.modpacks.imagecache.IconCacheJanitor;
 import git.artdeell.mojo.prefs.LauncherPreferences;
 import git.artdeell.mojo.prefs.screens.SettingsWorkspaceFragment;
+import git.artdeell.mojo.launcher.LauncherCustomButtonContainer;
+import git.artdeell.mojo.launcher.LauncherLayout;
 import git.artdeell.mojo.progresskeeper.ProgressKeeper;
 import git.artdeell.mojo.progresskeeper.TaskCountListener;
 import git.artdeell.mojo.services.ProgressServiceKeeper;
+import git.artdeell.mojo.updates.AppUpdateChecker;
 import git.artdeell.mojo.tasks.mojson.MoJsonExtras;
 import git.artdeell.mojo.tasks.AsyncVersionList;
 import git.artdeell.mojo.tasks.mojson.MoJsonDownloader;
@@ -55,6 +58,7 @@ public class LauncherActivity extends BaseActivity {
     public static final String SETTING_FRAGMENT_TAG = "SETTINGS_FRAGMENT";
 
     private FragmentContainerView mFragmentView;
+    private LauncherCustomButtonContainer mCustomLauncherButtons;
     private ImageButton mSettingsButton;
     private ProgressLayout mProgressLayout;
     private LauncherBackgroundVideo mBackgroundVideo;
@@ -75,6 +79,7 @@ public class LauncherActivity extends BaseActivity {
             if (fm != getSupportFragmentManager()) return;
             applyLauncherBackground();
             applyChristmasTheme();
+            refreshCustomLauncherButtons();
             mSettingsButton.setImageDrawable(ContextCompat.getDrawable(getBaseContext(), f instanceof MainMenuFragment
                     ? R.drawable.ic_px_sliders : R.drawable.ic_px_home));
         }
@@ -165,7 +170,7 @@ public class LauncherActivity extends BaseActivity {
 
     @Override
     public boolean setFullscreen() {
-        return false;
+        return true;
     }
 
     @Override
@@ -215,6 +220,7 @@ public class LauncherActivity extends BaseActivity {
         mProgressLayout.observe(ProgressLayout.DOWNLOAD_VERSION_LIST);
         mProgressLayout.observe(ProgressLayout.INSTANCE_INSTALL);
         mProgressLayout.observe(ProgressLayout.DATA_MIGRATION);
+        AppUpdateChecker.checkForUpdate(this);
     }
 
     @Override
@@ -224,6 +230,7 @@ public class LauncherActivity extends BaseActivity {
         mForeground = true;
         applyLauncherBackground();
         applyChristmasTheme();
+        refreshCustomLauncherButtons();
         InstanceInstaller.postInstallCheck(this);
     }
 
@@ -319,7 +326,10 @@ public class LauncherActivity extends BaseActivity {
 
     // Call async
     private void checkPreviousInstalls(){
-        final String[] packages = {"git.artdeell.mojo", "git.artdeell.mojo.debug", "git.artdeell.mojo.pub"};
+        final String[] packages = {
+                "git.artdeell.mjlaunch", "git.artdeell.mjlaunch.debug", "git.artdeell.mjlaunch.pub",
+                "git.artdeell.mojo", "git.artdeell.mojo.debug", "git.artdeell.mojo.pub"
+        };
         for(String s : packages){
             Intent i = getPackageManager().getLaunchIntentForPackage(s);
             if(i == null) continue;
@@ -349,6 +359,22 @@ public class LauncherActivity extends BaseActivity {
         LauncherPreferences.DEFAULT_PREF.edit()
                 .putBoolean(LauncherPreferences.PREF_KEY_SKIP_NOTIFICATION_CHECK, true)
                 .apply();
+    }
+
+    /** Shows only the saved buttons while the dashboard is visible. */
+    public void refreshCustomLauncherButtons() {
+        if (mCustomLauncherButtons == null) return;
+        Fragment current = getSupportFragmentManager().findFragmentById(R.id.container_fragment);
+        if (!(current instanceof MainMenuFragment)) {
+            mCustomLauncherButtons.clear();
+            return;
+        }
+        mCustomLauncherButtons.setButtons(LauncherLayout.load(this), false, action -> {
+            Fragment visible = getSupportFragmentManager().findFragmentById(R.id.container_fragment);
+            if (visible instanceof MainMenuFragment) {
+                ((MainMenuFragment) visible).performCustomAction(action);
+            }
+        }, null);
     }
 
     /** Stuff all the view boilerplate here */
@@ -403,6 +429,7 @@ public class LauncherActivity extends BaseActivity {
             Toast.makeText(this, R.string.launcher_video_error, Toast.LENGTH_LONG).show();
         });
         mFragmentView = findViewById(R.id.container_fragment);
+        mCustomLauncherButtons = findViewById(R.id.custom_launcher_buttons);
         mSettingsButton = findViewById(R.id.setting_button);
         mProgressLayout = findViewById(R.id.progress_layout);
     }

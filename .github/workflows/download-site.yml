@@ -1,0 +1,91 @@
+name: Publish Orbit download site
+
+on:
+  release:
+    types: [published]
+  push:
+    branches:
+      - v3_openjdk
+      - main
+    paths:
+      - 'docs/**'
+      - '.github/workflows/download-site.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: orbit-download-site
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-22.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out site source
+        uses: actions/checkout@v4
+
+      - name: Prepare site
+        run: |
+          set -euo pipefail
+          mkdir -p _site/download
+          cp -R docs/. _site/
+
+      - name: Download latest published APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          metadata="$(mktemp)"
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" > "$metadata"
+          python3 - "$metadata" <<'PY'
+          import json
+          import sys
+
+          with open(sys.argv[1], encoding='utf-8') as source:
+              release = json.load(source)
+          assets = [asset for asset in release.get('assets', [])
+                    if asset.get('name', '').lower().endswith('.apk')]
+          full = [asset for asset in assets
+                  if 'full' in asset['name'].lower() and 'noruntime' not in asset['name'].lower()]
+          if not (full or assets):
+              raise SystemExit('The latest release has no APK to publish')
+          asset = (full or assets)[0]
+          metadata = {
+              'name': release.get('name') or release.get('tag_name'),
+              'tag_name': release.get('tag_name'),
+              'published_at': release.get('published_at'),
+              'apk_name': asset['name'],
+              'full_runtime': bool(full),
+              'download_url': 'download/latest.apk',
+          }
+          with open('_site/release.json', 'w', encoding='utf-8') as target:
+              json.dump(metadata, target, indent=2)
+              target.write('\n')
+          with open('/tmp/orbit-latest-asset-url', 'w', encoding='utf-8') as target:
+              target.write(asset['url'])
+          PY
+          curl --fail --location --silent --show-error \
+            --header "Authorization: Bearer $GH_TOKEN" \
+            --header "Accept: application/octet-stream" \
+            "$(cat /tmp/orbit-latest-asset-url)" \
+            --output _site/download/latest.apk
+          unzip -tq _site/download/latest.apk
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload site artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
