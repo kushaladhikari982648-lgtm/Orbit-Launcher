@@ -40,6 +40,14 @@ def find(name, *, scroll=False):
                 tap(wait)
                 time.sleep(3)
                 continue
+        # Android shows this first-run dialog when the app enters immersive
+        # fullscreen. Dismiss only the system cling, never an app dialog.
+        if any(n.get('resource-id') == 'android:id/immersive_cling_title' for n in root.iter()):
+            ok = next((n for n in root.iter() if n.get('resource-id') == 'android:id/ok'), None)
+            if ok is not None:
+                tap(ok)
+                time.sleep(1)
+                continue
         item = node(root, name)
         if item is not None:
             bounds = [int(x) for x in re.findall(r'\d+', item.get('bounds', ''))]
