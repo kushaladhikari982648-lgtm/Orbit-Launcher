@@ -40,6 +40,15 @@ def find(name, *, scroll=False):
                 tap(wait)
                 time.sleep(3)
                 continue
+        # Other emulator services can ANR under CI load as well. Only act on
+        # Android's system alert with its Wait button, never an app dialog.
+        if any(n.get('resource-id') == 'android:id/alertTitle'
+               and (n.get('text') or '').endswith("isn't responding") for n in root.iter()):
+            wait = next((n for n in root.iter() if n.get('resource-id') == 'android:id/aerr_wait'), None)
+            if wait is not None:
+                tap(wait)
+                time.sleep(3)
+                continue
         # Android shows this first-run dialog when the app enters immersive
         # fullscreen. Dismiss only the system cling, never an app dialog.
         if any(n.get('resource-id') == 'android:id/immersive_cling_title' for n in root.iter()):
