@@ -143,7 +143,7 @@ jobs:
   publish-nightly:
     name: Update nightly pre-release
     needs: build
-    if: github.event_name == 'push' && github.repository == 'kushaladhikari982648-lgtm/Orbit-Launcher' && github.ref == 'refs/heads/arena/3d2867c6-orbit-launcher' && !startsWith(github.event.head_commit.message, 'Release Orbit Launcher 1.0.3') && !startsWith(github.event.head_commit.message, 'Re-release Orbit Launcher 1.0.3 with intro')
+    if: github.event_name == 'push' && github.repository == 'kushaladhikari982648-lgtm/Orbit-Launcher' && github.ref == 'refs/heads/arena/855b4a32-orbit-launcher' && !startsWith(github.event.head_commit.message, 'Release Orbit Launcher 1.0.3') && !startsWith(github.event.head_commit.message, 'Re-release Orbit Launcher 1.0.3 with intro')
     runs-on: ubuntu-22.04
     permissions:
       contents: write
