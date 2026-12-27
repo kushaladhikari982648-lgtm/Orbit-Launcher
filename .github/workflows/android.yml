@@ -358,7 +358,7 @@ jobs:
   publish-ui-preview:
     name: Publish UI preview pre-release
     needs: build
-    if: github.event_name == 'workflow_dispatch' && github.repository == 'kushaladhikari982648-lgtm/Orbit-Launcher'
+    if: github.repository == 'kushaladhikari982648-lgtm/Orbit-Launcher' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/arena/a4f79bf3-orbit-launcher'))
     runs-on: ubuntu-22.04
     permissions:
       contents: write
@@ -371,7 +371,7 @@ jobs:
         with:
           name: app-debug-noruntime
           path: noruntime
-      - name: Publish UI preview pre-release once
+      - name: Publish UI preview pre-release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -387,4 +387,9 @@ jobs:
 
           The full APK includes a runtime. The no-runtime APK requires a separately installed runtime. These builds use the debug application ID (net.ol.orbitlauncher.debug) and the existing debug signing key; they are not production-signed and install next to the stable release. Back up your data before testing, and do not uninstall the stable app to work around a mismatch.
           NOTES
-          gh release create orbit-v1.0.3-ui-preview Orbit-Launcher-1.0.3-ui-preview-full.apk Orbit-Launcher-1.0.3-ui-preview-noruntime.apk SHA256SUMS-ui-preview.txt --target "$GITHUB_SHA" --prerelease --title 'Orbit Launcher 1.0.3 · UI Preview' --notes-file release-notes.txt
+          if gh release view orbit-v1.0.3-ui-preview >/dev/null 2>&1; then
+            gh release upload orbit-v1.0.3-ui-preview Orbit-Launcher-1.0.3-ui-preview-full.apk Orbit-Launcher-1.0.3-ui-preview-noruntime.apk SHA256SUMS-ui-preview.txt --clobber
+            gh release edit orbit-v1.0.3-ui-preview --prerelease --title 'Orbit Launcher 1.0.3 · UI Preview' --notes-file release-notes.txt
+          else
+            gh release create orbit-v1.0.3-ui-preview Orbit-Launcher-1.0.3-ui-preview-full.apk Orbit-Launcher-1.0.3-ui-preview-noruntime.apk SHA256SUMS-ui-preview.txt --target "$GITHUB_SHA" --prerelease --title 'Orbit Launcher 1.0.3 · UI Preview' --notes-file release-notes.txt
+          fi
