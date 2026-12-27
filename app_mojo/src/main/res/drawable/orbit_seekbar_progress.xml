@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:id="@android:id/background">
-        <shape android:shape="rectangle"><corners android:radius="4dp" /><solid android:color="#505660" /><size android:height="4dp" /></shape>
+        <shape android:shape="rectangle"><corners android:radius="4dp" /><solid android:color="#FF4A4A66" /><size android:height="5dp" /></shape>
     </item>
     <item android:id="@android:id/progress">
-        <clip><shape android:shape="rectangle"><corners android:radius="4dp" /><solid android:color="#A8CEE5" /><size android:height="4dp" /></shape></clip>
+        <clip><shape android:shape="rectangle"><corners android:radius="4dp" /><solid android:color="#FF35CFFF" /><size android:height="5dp" /></shape></clip>
+    </item>
+    <item android:id="@android:id/secondaryProgress">
+        <clip><shape android:shape="rectangle"><corners android:radius="4dp" /><solid android:color="#FF35CFFF" /><size android:height="5dp" /></shape></clip>
     </item>
 </layer-list>

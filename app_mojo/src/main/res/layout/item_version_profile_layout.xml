@@ -6,7 +6,7 @@
     android:background="@drawable/orbit_preference_row"
     android:textColor="#F4F5F7" android:fontFamily="sans-serif-medium"
     android:layout_width="match_parent"
-    android:layout_height="@dimen/_52sdp"
+    android:layout_height="@dimen/_56sdp" android:layout_marginHorizontal="10dp" android:layout_marginVertical="4dp"
     android:paddingStart="@dimen/_17sdp"
     app:drawableStartSize="@dimen/_36sdp"
     app:drawableStartIntegerScaling="true"

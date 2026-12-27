@@ -94,7 +94,7 @@ public class InstanceAdapter extends BaseAdapter {
 
         // Set selected background if needed
         if (displaySelection) {
-            extendedTextView.setBackgroundResource(idx == mSelectionIndex ? R.drawable.orbit_modern_stat : R.drawable.orbit_preference_row);
+            extendedTextView.setBackgroundResource(idx == mSelectionIndex ? R.drawable.orbit_profile_selected : R.drawable.orbit_preference_row);
         }
     }
 
