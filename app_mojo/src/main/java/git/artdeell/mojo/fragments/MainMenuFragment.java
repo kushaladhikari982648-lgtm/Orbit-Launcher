@@ -27,6 +27,7 @@ import git.artdeell.mojo.R;
 import git.artdeell.mojo.LauncherActivity;
 import git.artdeell.mojo.prefs.screens.SettingsWorkspaceFragment;
 import git.artdeell.mojo.prefs.LauncherPreferences;
+import git.artdeell.mojo.launcher.LauncherEditorFragment;
 
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.contracts.OpenDocumentWithExtension;
@@ -67,6 +68,7 @@ public class MainMenuFragment extends Fragment {
     private void applyPanelOpacity(View view) {
         if ("orbit_panel".equals(view.getTag()) && view.getBackground() != null) {
             int percent = Math.max(15, Math.min(100, LauncherPreferences.DEFAULT_PREF.getInt("launcher_panel_opacity", 80)));
+            if (!LauncherPreferences.DEFAULT_PREF.getBoolean("launcher_transparency_enabled", true)) percent = 100;
             view.getBackground().mutate().setAlpha(Math.round(percent * 255f / 100f));
         }
         if (view instanceof android.view.ViewGroup) {
@@ -141,6 +143,47 @@ public class MainMenuFragment extends Fragment {
         });
     }
 
+    /** Runs the same action as the corresponding built-in dashboard control. */
+    public void performCustomAction(String action) {
+        View root = getView();
+        if (root == null || action == null) return;
+        if ("play".equals(action)) {
+            View button = root.findViewById(R.id.play_button);
+            if (button != null) button.performClick();
+        } else if ("versions".equals(action)) {
+            if (mVersionSpinner != null) mVersionSpinner.performClick();
+        } else if ("edit_profile".equals(action)) {
+            View button = root.findViewById(R.id.edit_profile_button);
+            if (button != null) button.performClick();
+        } else if ("accounts".equals(action)) {
+            View spinner = requireActivity().findViewById(R.id.account_spinner);
+            if (spinner != null) spinner.performClick();
+        } else if ("mods".equals(action)) {
+            Tools.swapFragment(requireActivity(), ModsDownloadFragment.class, ModsDownloadFragment.TAG, null);
+        } else if ("modpacks".equals(action)) {
+            Tools.swapFragment(requireActivity(), SearchModFragment.class, SearchModFragment.TAG, null);
+        } else if ("settings".equals(action)) {
+            Tools.swapFragment(requireActivity(), SettingsWorkspaceFragment.class, LauncherActivity.SETTING_FRAGMENT_TAG, null);
+        } else if ("launcher_editor".equals(action)) {
+            Tools.swapFragment(requireActivity(), LauncherEditorFragment.class, LauncherEditorFragment.TAG, null);
+        } else if ("home".equals(action)) {
+            Tools.backToMainMenu(requireActivity());
+        } else {
+            int id = 0;
+            if ("custom_controls".equals(action)) id = R.id.custom_control_button;
+            else if ("install_jar".equals(action)) id = R.id.install_jar_button;
+            else if ("open_files".equals(action)) id = R.id.open_files_button;
+            else if ("share_logs".equals(action)) id = R.id.share_logs_button;
+            else if ("wallpaper".equals(action)) id = R.id.background_video_button;
+            else if ("news".equals(action)) id = R.id.news_button;
+            else if ("discord".equals(action)) id = R.id.social_media_button;
+            if (id != 0) {
+                View button = root.findViewById(id);
+                if (button != null) button.performClick();
+            }
+        }
+    }
+
     private void openGameDirectory(Context context) {
         Instance instance = Instances.loadSelectedInstance();
         if(instance == null) {
@@ -158,7 +201,12 @@ public class MainMenuFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
+        View view = getView();
+        if (view != null) applyPanelOpacity(view);
         ExtraCore.setValue(ExtraConstants.REFRESH_ACCOUNT_SPINNER, true);
+        if (getActivity() instanceof LauncherActivity) {
+            ((LauncherActivity) getActivity()).refreshCustomLauncherButtons();
+        }
     }
 
     private void runInstallerWithConfirmation() {

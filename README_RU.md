@@ -1,21 +1,21 @@
-<H1 align="center">MojoLauncher (также известный как MJLauncher)</H1>
+<H1 align="center">Orbit Launcher</H1>
 
 <a href="./README.md">Readme in English</a>
 
-<img src="./app_mojo/src/main/assets/mojo.png" align="left" width="150" height="150" alt="MojoLauncher logo">
+<img src="./branding/orbit-icon.png" align="left" width="150" height="150" alt="Orbit Launcher grass block icon">
 
 [![Android CI](https://github.com/MojoLauncher/MojoLauncher/workflows/Android%20CI/badge.svg)](https://github.com/MojoLauncher/MojoLauncher/actions)
 [![GitHub commit activity](https://img.shields.io/github/commit-activity/m/MojoLauncher/MojoLauncher)](https://github.com/MojoLauncher/MojoLauncher/actions)
 [![Discord](https://img.shields.io/discord/1365346109131722753.svg?label=&logo=discord&logoColor=ffffff&color=7389D8&labelColor=6A7EC2)](https://discord.gg/VHdwQFsaGX)
 [![Telegram](https://img.shields.io/badge/Telegram-MojoLauncher%20%D0%A1%D0%9D%D0%93-26A5E4?logo=telegram&logoColor=white)](https://t.me/mojolauncher_chat)
 
-* MojoLauncher это лаунчер, основанный на [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher), позволяющий играть в Minecraft: Java Edition на устройствах Android!
+* Orbit Launcher — лаунчер для Minecraft: Java Edition на Android, созданный на основе [MojoLauncher](https://github.com/MojoLauncher/MojoLauncher) и [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher)!
 
 * Он может запускать почти любую версию Minecraft, позволяя устанваливать через .jar загрузчики модов такие как [Forge](https://files.minecraftforge.net/) и [Fabric](http://fabricmc.net/), и моды по типу [OptiFine](https://optifine.net).
 
 ## Навигация
 - [Введение](#introduction)
-- [Как получить MojoLauncher](#getting-mojolauncher)
+- [Как получить Orbit Launcher](#как-получить-orbit-launcher)
 - [Сборка](#building) 
 - [Текущие планы](#current-roadmap) 
 - [Лицензия](#license) 
@@ -23,20 +23,20 @@
 - [Благодарности & Сторонние компоненты и их лицензии](#credits--third-party-components-and-their-licenses-if-available)
 
 ## Введение 
-* MojoLauncher это лаунчер Minecraft: Java Edition для Android основанный на [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher)
+* Orbit Launcher — лаунчер Minecraft: Java Edition для Android, созданный на основе [MojoLauncher](https://github.com/MojoLauncher/MojoLauncher) и [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher)
 * Лаунчер может запускать почти все доступные версии Minecraft в диапазоне от rd-132211 до снапшотов 26.x (включая версии Combat Test). 
 * Моддинг через Forge и Fabric так же поддерживается. 
 
-## Как получить MojoLauncher
+## Как получить Orbit Launcher
 
-Получить копию MojoLauncher можно четырьмя способами:
+Получить копию Orbit Launcher можно четырьмя способами:
 
-1. Можно скачать готовый билд с раздела [релизов](http://github.com/mojolauncher/mojolauncher/releases).
+1. Можно скачать готовый билд с раздела [релизов](https://github.com/kushaladhikari982648-lgtm/Orbit-Launcher/releases).
 
 2. Можно скачать с Google Play нажав на кнопку ниже:
-[![Google Play](https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png)](https://play.google.com/store/apps/details?id=git.artdeell.mjlaunch)
+[![Google Play](https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png)](https://play.google.com/store/apps/details?id=net.ol.orbitlauncher)
 
-3. Можно скачать с ранние билды с [Github Actions](http://github.com/mojolauncher/mojolauncher/actions).
+3. Можно скачать с ранние билды с [GitHub Actions](https://github.com/kushaladhikari982648-lgtm/Orbit-Launcher/actions).
 
 4. Можно [собрать](#building) с исходного кода.
 ## Сборка  
@@ -66,7 +66,7 @@
 - Скорее всего есть ещё, поэтому у нас есть баг-трекер ;) 
 
 ## Лицензия
-- MojoLauncher лицензирован под [GNU LGPLv3](https://github.com/MojoLauncher/MojoLauncher/blob/v3_openjdk/LICENSE).
+- Orbit Launcher распространяется под [GNU LGPLv3](https://github.com/MojoLauncher/MojoLauncher/blob/v3_openjdk/LICENSE).
 
 ## Внести свой вклад в проект
 Мы привествуем желающих внести свой вклад в проект! Нам не помешает любая помощь, не только код. Например, вы можете помочь в разработке и формировании вики. Вы так же можете помочь [перевести проект](https://mojolauncher.ru/translate/translator.html) на ваш язык!

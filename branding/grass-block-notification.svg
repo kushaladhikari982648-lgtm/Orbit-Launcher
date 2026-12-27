@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <g shape-rendering="crispEdges">
+    <polygon points="256,54 466,162 256,270 46,162" fill="#ffffff"/>
+    <polygon points="46,162 256,270 256,478 46,370" fill="#ffffff" fill-opacity=".84"/>
+    <polygon points="256,270 466,162 466,370 256,478" fill="#ffffff" fill-opacity=".65"/>
+  </g>
+</svg>

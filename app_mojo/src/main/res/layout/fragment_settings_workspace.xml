@@ -11,6 +11,7 @@
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:fontFamily="sans-serif" android:text="@string/settings_saved" android:textColor="#B8BEC8" android:textSize="11sp" android:paddingBottom="8dp" />
             <Button android:id="@+id/settings_general" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="40dp" android:text="@string/settings_general" />
+            <Button android:id="@+id/settings_launcher" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="40dp" android:text="@string/settings_launcher" />
             <Button android:id="@+id/settings_video" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="40dp" android:text="@string/preference_video_title" />
             <Button android:id="@+id/settings_control" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="40dp" android:text="@string/preference_control_title" />
             <Button android:id="@+id/settings_java" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="40dp" android:text="@string/preference_java_title" />

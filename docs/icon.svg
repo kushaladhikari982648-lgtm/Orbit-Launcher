@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect x="8" y="8" width="496" height="496" rx="112" fill="#151a1e"/>
+  <rect x="9" y="9" width="494" height="494" rx="111" fill="none" stroke="#33443b" stroke-width="2"/>
+  <g shape-rendering="crispEdges">
+    <polygon points="256,74 452,174 256,276 60,174" fill="#78c957"/>
+    <polygon points="256,74 452,174 256,276 60,174" fill="none" stroke="#a2e77a" stroke-width="3"/>
+    <polygon points="112,142 160,118 208,142 160,166" fill="#91dc68"/>
+    <polygon points="304,118 352,142 304,166 256,142" fill="#68b94e"/>
+    <polygon points="160,190 208,166 256,190 208,214" fill="#68b94e"/>
+    <polygon points="352,190 400,166 448,190 400,214" fill="#91dc68"/>
+    <polygon points="60,174 256,276 256,466 60,364" fill="#76503a"/>
+    <polygon points="256,276 452,174 452,364 256,466" fill="#5d4034"/>
+    <polygon points="60,174 256,276 256,314 60,212" fill="#4e9e45"/>
+    <polygon points="256,276 452,174 452,212 256,314" fill="#3f8639"/>
+    <polygon points="86,190 110,202 110,246 86,234" fill="#65b84e"/>
+    <polygon points="142,222 166,234 166,270 142,258" fill="#4e9e45"/>
+    <polygon points="202,254 226,266 226,306 202,294" fill="#65b84e"/>
+    <polygon points="286,266 310,254 310,294 286,306" fill="#4e9e45"/>
+    <polygon points="346,234 370,222 370,258 346,270" fill="#65b84e"/>
+    <polygon points="402,202 426,190 426,234 402,246" fill="#4e9e45"/>
+    <polygon points="100,282 140,302 140,342 100,322" fill="#8a6043"/>
+    <polygon points="164,330 204,350 204,390 164,370" fill="#5f4032"/>
+    <polygon points="224,288 244,298 244,338 224,328" fill="#8a6043"/>
+    <polygon points="282,350 322,330 322,370 282,390" fill="#794e38"/>
+    <polygon points="342,302 382,282 382,322 342,342" fill="#8a6043"/>
+    <polygon points="402,260 432,244 432,284 402,300" fill="#6b4636"/>
+    <polygon points="256,314 256,466 60,364 60,212" fill="none" stroke="#493329" stroke-width="2" opacity=".35"/>
+    <polygon points="256,314 452,212 452,364 256,466" fill="none" stroke="#493329" stroke-width="2" opacity=".35"/>
+  </g>
+</svg>

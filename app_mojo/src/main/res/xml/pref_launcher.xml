@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <git.artdeell.mojo.prefs.BackButtonPreference />
+
+    <PreferenceCategory android:title="@string/settings_launcher">
+        <Preference
+            android:key="edit_launcher_layout"
+            android:persistent="false"
+            android:title="@string/launcher_edit_layout"
+            android:summary="@string/launcher_edit_layout_summary"
+            android:icon="@drawable/ic_px_edit" />
+
+        <Preference
+            android:key="launcher_download_site"
+            android:persistent="false"
+            android:title="@string/launcher_download_site"
+            android:summary="@string/launcher_download_site_summary"
+            android:icon="@drawable/ic_px_file_dl" />
+
+        <SwitchPreferenceCompat
+            android:key="launcher_transparency_enabled"
+            android:defaultValue="true"
+            android:title="@string/launcher_transparency_title"
+            android:summary="@string/launcher_transparency_summary" />
+
+        <git.artdeell.mojo.prefs.CustomSeekBarPreference
+            android:key="launcher_panel_opacity"
+            android:title="@string/launcher_opacity_title"
+            android:summary="@string/launcher_opacity_summary"
+            android:defaultValue="80"
+            app:min="15"
+            android:max="100"
+            app:seekBarIncrement="5"
+            app:showSeekBarValue="true" />
+    </PreferenceCategory>
+</PreferenceScreen>
