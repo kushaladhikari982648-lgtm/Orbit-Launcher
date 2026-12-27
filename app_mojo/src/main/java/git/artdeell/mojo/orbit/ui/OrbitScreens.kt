@@ -2,8 +2,8 @@ package git.artdeell.mojo.orbit.ui
 
 // Compose twins of the remaining launcher screens:
 //   mockup 05 settings, 08 installed-mods manager, 09 profile editor,
-//   and the pending mockups 10 (mod version picker), 11 (sign-in details),
-//   12 (loader installer), 13 (runtime/Java manager), 14 (launcher editor),
+//   10 (mod version picker), 11 (sign-in details), 12 (loader installer),
+//   13 (runtime/Java manager), 14 (launcher editor),
 //   15 (game files, downloads and logs) and 16 (custom controls).
 // Each composable takes plain state plus callbacks so it can be driven by the
 // existing Java fragments through a ComposeView without changing their logic.

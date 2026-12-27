@@ -20,13 +20,13 @@ settings chip, search chip) with Vulkan / RAM / loader chips above it.
 | `07-account-login.jpg` | Account sign-in |
 | `08-installed-mods-manager.jpg` | Installed mods manager |
 | `09-profile-editor.jpg` | Profile editor |
-
-Still to generate (image generation hit its per-turn limit after 09):
-`10-mod-version-picker`, `11-signin-details`, `12-loader-installer`,
-`13-runtime-java-manager`, `14-launcher-editor`, `15-files-downloads-logs`,
-`16-custom-controls`. The Compose twins for 10–16 already exist in
-`OrbitScreens.kt`, so generation in the next session only needs to match
-those layouts.
+| `10-mod-version-picker.jpg` | Mod version picker (groups, compatibility, dependencies) |
+| `11-signin-details.jpg` | Sign-in details (Microsoft / Local offline / Ely.by forms) |
+| `12-loader-installer.jpg` | Loader installer (Fabric / Quilt / Forge / NeoForge / OptiFine) |
+| `13-runtime-java-manager.jpg` | Runtime manager + Java installer list |
+| `14-launcher-editor.jpg` | Launcher editor (dashboard preview + button palette) |
+| `15-files-downloads-logs.jpg` | Game files, downloads progress and logs |
+| `16-custom-controls.jpg` | Custom controls editor over the game scene |
 
 ## Where each screen lives
 

@@ -1,7 +1,7 @@
 package git.artdeell.mojo.orbit.ui
 
-// Compose twins of mockups 01 (dashboard), 02 (profiles), 03 (mods),
-// 04 (modpacks), 06 (tools) and 07 (account sign-in).
+// Compose twins of mockups 01.jpg (dashboard), 02.jpg (profiles), 03.jpg (mods),
+// 04.jpg (modpacks), 06.jpg (tools) and 07.jpg (account sign-in).
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
