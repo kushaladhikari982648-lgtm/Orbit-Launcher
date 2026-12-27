@@ -107,7 +107,7 @@ def main():
     find('login_button', scroll=True)
     tap(find('login_back', scroll=True))
     find('button_microsoft_authentication')
-    tap(find('account_back'))
+    tap(find('account_back', scroll=True))
     tap(find('orbit_settings_chip'))
     tap(find_text('Christmas decorations'))
     tap(find('setting_button'))
