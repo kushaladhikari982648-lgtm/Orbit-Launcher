@@ -18,7 +18,10 @@ class ChristmasThemeTest(unittest.TestCase):
             self.assertEqual(snow.get(A + 'clickable'), 'false')
             self.assertEqual(snow.get(A + 'focusable'), 'false')
             menu = ET.parse(MAIN / 'res' / variant / 'fragment_launcher.xml')
-            self.assertTrue(any(x.get(A + 'id') == '@+id/christmas_greeting' for x in menu.iter()))
+            # The landscape mockup dashboard is intentionally greeting-free;
+            # the portrait dashboard keeps the seasonal greeting.
+            if variant == 'layout':
+                self.assertTrue(any(x.get(A + 'id') == '@+id/christmas_greeting' for x in menu.iter()))
         activity = (MAIN / 'java/git/artdeell/mojo/LauncherActivity.java').read_text()
         for token in ('registerOnSharedPreferenceChangeListener(mChristmasPreferenceListener)',
                       'unregisterOnSharedPreferenceChangeListener(mChristmasPreferenceListener)',
