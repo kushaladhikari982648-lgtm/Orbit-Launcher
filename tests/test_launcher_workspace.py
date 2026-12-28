@@ -35,33 +35,36 @@ class LauncherWorkspaceTest(unittest.TestCase):
         activity = next(e for e in manifest.iter('activity') if e.get(ns + 'name') == '.LauncherActivity')
         self.assertEqual(activity.get(ns + 'screenOrientation'), 'landscape')
 
-    def test_discord_follows_tools_in_scrollable_sidebar(self):
-        root = ET.parse(RES / 'layout-land/fragment_launcher.xml').getroot()
-        sidebar = next(node for node in root if node.tag == 'ScrollView')
-        children = list(next(iter(sidebar)))
-        ids = [node.get(ANDROID_ID, '') for node in children]
-        self.assertEqual(ids[ids.index('@+id/tools_button') + 1], '@+id/social_media_button')
-        self.assertEqual(sum(node.get(ANDROID_ID) == '@+id/social_media_button' for node in root.iter()), 1)
-        source = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/fragments/MainMenuFragment.java').read_text()
-        self.assertIn('mDiscordButton.setOnClickListener', source)
+    def test_discord_follows_tools_in_right_icon_rail(self):
+        root = ET.parse(RES / 'layout-land/activity_mojo_ui.xml').getroot()
+        rail = next(node for node in root.iter() if node.get(ANDROID_ID) == '@+id/orbit_rail')
+        ids = [node.get(ANDROID_ID, '') for node in rail]
+        self.assertEqual(ids, ['@+id/orbit_rail_versions', '@+id/orbit_rail_mods',
+                               '@+id/orbit_rail_modpacks', '@+id/orbit_rail_tools',
+                               '@+id/orbit_rail_discord', '@+id/setting_button'])
+        activity = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/LauncherActivity.java').read_text()
+        self.assertIn('R.id.orbit_rail_discord', activity)
+        self.assertIn('R.id.orbit_rail_tools', activity)
+        fragment = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/fragments/MainMenuFragment.java').read_text()
+        self.assertIn('mDiscordButton.setOnClickListener', fragment)
+        self.assertIn('toggleToolsPanel', fragment)
 
-    def test_compact_landscape_reference_placement(self):
+    def test_landscape_dock_reference_placement(self):
         tree = ET.parse(RES / 'layout-land/fragment_launcher.xml')
         android = '{http://schemas.android.com/apk/res/android}'
         find = lambda ident: next(e for e in tree.iter() if e.get(android + 'id') == '@+id/' + ident)
-        play = find('play_buttons_layout')
-        self.assertEqual(play.get(android + 'layout_width'), '208dp')
         self.assertFalse(any(e.get(android + 'text') in ('@string/launcher_adventure', '@string/launcher_tagline') for e in tree.iter()))
-        play_ids = [e.get(android + 'id', '') for e in play.iter()]
-        self.assertIn('@+id/play_button', play_ids)
-        self.assertIn('@+id/edit_profile_button', play_ids)
-        self.assertEqual(find('play_button').get(android + 'layout_height'), '38dp')
+        for name in ('orbit_account_chip', 'orbit_settings_chip', 'orbit_search_chip',
+                     'edit_profile_button', 'renderer_summary', 'memory_summary', 'orbit_loader_summary'):
+            find(name)
+        self.assertEqual(find('play_button').get(android + 'layout_width'), '78dp')
+        self.assertEqual(find('play_button').get(android + 'layout_height'), '78dp')
         self.assertEqual(find('tools_panel').get(android + 'visibility'), 'gone')
-        self.assertEqual(find('tools_panel').get(android + 'layout_width'), '0dp')
-        self.assertEqual(find('tools_panel').get(android + 'layout_weight'), '1')
+        self.assertEqual(find('tools_panel').get(android + 'layout_width'), 'match_parent')
         tools = [e.get(android + 'id', '') for e in find('tools_panel').iter()]
-        self.assertIn('@+id/share_logs_button', tools)
-        self.assertIn('@+id/background_video_button', tools)
+        for name in ('@+id/share_logs_button', '@+id/background_video_button',
+                     '@+id/runtime_manager_button', '@+id/java_installer_button'):
+            self.assertIn(name, tools)
 
     def test_landscape_compound_icons_fit_their_buttons(self):
         android = '{http://schemas.android.com/apk/res/android}'
@@ -74,10 +77,12 @@ class LauncherWorkspaceTest(unittest.TestCase):
                 self.assertTrue(drawable.startswith('@drawable/'))
                 icon = ET.parse(RES / 'drawable' / (drawable.split('/')[-1] + '.xml')).getroot()
                 self.assertEqual(icon.tag, 'vector')
+                # The circular dock Play button intentionally carries a larger triangle.
+                limit = 36 if button.get(android + 'id') == '@+id/play_button' else 24
                 for dimension in ('width', 'height'):
                     value = icon.get(android + dimension, '')
                     self.assertTrue(value.endswith('dp'))
-                    self.assertLessEqual(float(value[:-2]), 24)
+                    self.assertLessEqual(float(value[:-2]), limit)
 
     def test_download_types_and_storage_label(self):
         source = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/fragments/ModsDownloadFragment.java').read_text()

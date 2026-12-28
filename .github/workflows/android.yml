@@ -354,3 +354,42 @@ jobs:
           else
             gh release create orbit-v1.0.3 Orbit-Launcher-1.0.3-full.apk Orbit-Launcher-1.0.3-noruntime.apk SHA256SUMS-1.0.3.txt --target "$GITHUB_SHA" --title 'Orbit Launcher 1.0.3 · Christmas' --notes-file release-notes.txt --latest
           fi
+
+  publish-ui-preview:
+    name: Publish UI preview pre-release
+    needs: build
+    if: github.repository == 'kushaladhikari982648-lgtm/Orbit-Launcher' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/arena/a4f79bf3-orbit-launcher'))
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: app-debug
+          path: full
+      - uses: actions/download-artifact@v4
+        with:
+          name: app-debug-noruntime
+          path: noruntime
+      - name: Publish UI preview pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cp full/app_mojo-full-debug.apk Orbit-Launcher-1.0.3-ui-preview-full.apk
+          cp noruntime/app_mojo-noruntime-debug.apk Orbit-Launcher-1.0.3-ui-preview-noruntime.apk
+          sha256sum Orbit-Launcher-1.0.3-ui-preview-*.apk > SHA256SUMS-ui-preview.txt
+          cat > release-notes.txt <<NOTES
+          Orbit Launcher 1.0.3 UI Preview is a pre-release test build of the mockup-based launcher interface: sunset-islands wallpaper on every screen, ORBIT wordmark top bar, right icon rail, bottom dock with account chip and circular play button, tools grid overlay, glass sign-in card, and restyled profiles, mods, modpacks, settings, installed-mods and editor screens. The full mockup set (01-16) is in design-mockups/ at the source commit; see PR #3 for the change list.
+
+          APK build source commit: $GITHUB_SHA
+
+          The full APK includes a runtime. The no-runtime APK requires a separately installed runtime. These builds use the debug application ID (net.ol.orbitlauncher.debug) and the existing debug signing key; they are not production-signed and install next to the stable release. Back up your data before testing, and do not uninstall the stable app to work around a mismatch.
+          NOTES
+          if gh release view orbit-v1.0.3-ui-preview >/dev/null 2>&1; then
+            gh release upload orbit-v1.0.3-ui-preview Orbit-Launcher-1.0.3-ui-preview-full.apk Orbit-Launcher-1.0.3-ui-preview-noruntime.apk SHA256SUMS-ui-preview.txt --clobber
+            gh release edit orbit-v1.0.3-ui-preview --prerelease --title 'Orbit Launcher 1.0.3 · UI Preview' --notes-file release-notes.txt
+          else
+            gh release create orbit-v1.0.3-ui-preview Orbit-Launcher-1.0.3-ui-preview-full.apk Orbit-Launcher-1.0.3-ui-preview-noruntime.apk SHA256SUMS-ui-preview.txt --target "$GITHUB_SHA" --prerelease --title 'Orbit Launcher 1.0.3 · UI Preview' --notes-file release-notes.txt
+          fi

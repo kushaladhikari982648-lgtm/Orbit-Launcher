@@ -13,6 +13,7 @@ import android.net.Uri;
 import android.system.Os;
 import android.view.View;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.Toast;
 import git.artdeell.mojo.views.LauncherBackgroundVideo;
 
@@ -33,6 +34,8 @@ import git.artdeell.mojo.extra.ExtraConstants;
 import git.artdeell.mojo.extra.ExtraCore;
 import git.artdeell.mojo.extra.ExtraListener;
 import git.artdeell.mojo.fragments.MainMenuFragment;
+import git.artdeell.mojo.fragments.ModsDownloadFragment;
+import git.artdeell.mojo.fragments.SearchModFragment;
 import git.artdeell.mojo.fragments.MicrosoftLoginFragment;
 import git.artdeell.mojo.fragments.SelectAuthFragment;
 import git.artdeell.mojo.instances.Instance;
@@ -62,6 +65,7 @@ public class LauncherActivity extends BaseActivity {
     private ImageButton mSettingsButton;
     private ProgressLayout mProgressLayout;
     private LauncherBackgroundVideo mBackgroundVideo;
+    private ImageView mOrbitWallpaper;
     private git.artdeell.mojo.views.LauncherBackgroundImage mBackgroundImage;
     private boolean mForeground;
     private git.artdeell.mojo.views.ChristmasSnowView mChristmasSnow;
@@ -82,6 +86,7 @@ public class LauncherActivity extends BaseActivity {
             refreshCustomLauncherButtons();
             mSettingsButton.setImageDrawable(ContextCompat.getDrawable(getBaseContext(), f instanceof MainMenuFragment
                     ? R.drawable.ic_px_sliders : R.drawable.ic_px_home));
+            updateOrbitRail(f);
         }
     };
 
@@ -205,6 +210,7 @@ public class LauncherActivity extends BaseActivity {
         ProgressKeeper.addTaskCountListener((mProgressServiceKeeper = new ProgressServiceKeeper(this)));
 
         mSettingsButton.setOnClickListener(mSettingButtonListener);
+        bindOrbitRail();
         ProgressKeeper.addTaskCountListener(mProgressLayout);
         ExtraCore.addExtraListener(ExtraConstants.BACK_PREFERENCE, mBackPreferenceListener);
         ExtraCore.addExtraListener(ExtraConstants.SELECT_AUTH_METHOD, mSelectAuthMethod);
@@ -361,6 +367,63 @@ public class LauncherActivity extends BaseActivity {
                 .apply();
     }
 
+    /** Wires the right-hand icon rail shown on the launcher screens (mockups 01-09). */
+    private void bindOrbitRail() {
+        View versions = findViewById(R.id.orbit_rail_versions);
+        if (versions == null) return;
+        versions.setOnClickListener(v -> {
+            Fragment current = getSupportFragmentManager().findFragmentById(R.id.container_fragment);
+            if (current instanceof MainMenuFragment) {
+                ((MainMenuFragment) current).openVersionProfiles();
+            } else {
+                Tools.backToMainMenu(this);
+                if (mFragmentView != null) mFragmentView.postDelayed(() -> {
+                    Fragment fragment = getSupportFragmentManager().findFragmentById(R.id.container_fragment);
+                    if (fragment instanceof MainMenuFragment) ((MainMenuFragment) fragment).openVersionProfiles();
+                }, 300);
+            }
+        });
+        View mods = findViewById(R.id.orbit_rail_mods);
+        if (mods != null) mods.setOnClickListener(v ->
+                Tools.swapFragment(this, ModsDownloadFragment.class, ModsDownloadFragment.TAG, null));
+        View modpacks = findViewById(R.id.orbit_rail_modpacks);
+        if (modpacks != null) modpacks.setOnClickListener(v ->
+                Tools.swapFragment(this, SearchModFragment.class, SearchModFragment.TAG, null));
+        View tools = findViewById(R.id.orbit_rail_tools);
+        if (tools != null) tools.setOnClickListener(v -> {
+            Fragment current = getSupportFragmentManager().findFragmentById(R.id.container_fragment);
+            if (current instanceof MainMenuFragment) {
+                ((MainMenuFragment) current).toggleToolsPanel();
+            } else {
+                Tools.backToMainMenu(this);
+                if (mFragmentView != null) mFragmentView.postDelayed(() -> {
+                    Fragment fragment = getSupportFragmentManager().findFragmentById(R.id.container_fragment);
+                    if (fragment instanceof MainMenuFragment) ((MainMenuFragment) fragment).toggleToolsPanel();
+                }, 300);
+            }
+        });
+        View discord = findViewById(R.id.orbit_rail_discord);
+        if (discord != null) discord.setOnClickListener(v ->
+                Tools.openURL(this, getString(R.string.social_media_invite)));
+    }
+
+    private void updateOrbitRail(Fragment fragment) {
+        setRailSelected(R.id.orbit_rail_versions, fragment instanceof MainMenuFragment);
+        setRailSelected(R.id.orbit_rail_mods, fragment instanceof ModsDownloadFragment);
+        setRailSelected(R.id.orbit_rail_modpacks, fragment instanceof SearchModFragment);
+        boolean toolsOpen = false;
+        if (fragment instanceof MainMenuFragment && fragment.getView() != null) {
+            View panel = fragment.getView().findViewById(R.id.tools_panel);
+            toolsOpen = panel != null && panel.getVisibility() == View.VISIBLE;
+        }
+        setRailSelected(R.id.orbit_rail_tools, toolsOpen);
+    }
+
+    private void setRailSelected(int id, boolean selected) {
+        View railButton = findViewById(id);
+        if (railButton != null) railButton.setSelected(selected);
+    }
+
     /** Shows only the saved buttons while the dashboard is visible. */
     public void refreshCustomLauncherButtons() {
         if (mCustomLauncherButtons == null) return;
@@ -380,11 +443,11 @@ public class LauncherActivity extends BaseActivity {
     /** Stuff all the view boilerplate here */
     public void applyLauncherBackground() {
         if (mBackgroundVideo == null || mBackgroundImage == null || mFragmentView == null) return;
-        Fragment current = getSupportFragmentManager().findFragmentById(R.id.container_fragment);
         String uri = LauncherPreferences.DEFAULT_PREF.getString("launcher_video_background", "");
-        if (!mForeground || !(current instanceof MainMenuFragment || current instanceof SettingsWorkspaceFragment) || uri.isEmpty()) {
+        if (!mForeground || uri.isEmpty()) {
             mBackgroundVideo.stop(); mBackgroundVideo.setVisibility(View.GONE);
             mBackgroundImage.stop(); mBackgroundImage.setVisibility(View.GONE);
+            if (mOrbitWallpaper != null) mOrbitWallpaper.setVisibility(mForeground ? View.VISIBLE : View.GONE);
             return;
         }
         try {
@@ -393,6 +456,7 @@ public class LauncherActivity extends BaseActivity {
             String mime = getContentResolver().getType(parsed);
             String path = parsed.toString().toLowerCase(java.util.Locale.ROOT);
             boolean image = (mime != null && mime.startsWith("image/")) || path.endsWith(".gif") || path.endsWith(".png") || path.endsWith(".jpg") || path.endsWith(".jpeg") || path.endsWith(".webp");
+            if (mOrbitWallpaper != null) mOrbitWallpaper.setVisibility(View.GONE);
             if (image) {
                 mBackgroundVideo.stop(); mBackgroundVideo.setVisibility(View.GONE);
                 mBackgroundImage.setVisibility(View.VISIBLE);
@@ -404,6 +468,7 @@ public class LauncherActivity extends BaseActivity {
         } catch (RuntimeException e) {
             mBackgroundVideo.stop(); mBackgroundVideo.setVisibility(View.GONE);
             mBackgroundImage.stop(); mBackgroundImage.setVisibility(View.GONE);
+            if (mOrbitWallpaper != null) mOrbitWallpaper.setVisibility(View.VISIBLE);
             Toast.makeText(this, R.string.launcher_video_error, Toast.LENGTH_LONG).show();
         }
     }
@@ -419,6 +484,7 @@ public class LauncherActivity extends BaseActivity {
     private void bindViews(){
         mChristmasSnow = findViewById(R.id.christmas_snow);
         mBackgroundVideo = findViewById(R.id.launcher_background_video);
+        mOrbitWallpaper = findViewById(R.id.orbit_wallpaper);
         mBackgroundImage = findViewById(R.id.launcher_background_image);
         if (mBackgroundImage != null) mBackgroundImage.setErrorListener(() -> {
             mBackgroundImage.setVisibility(View.GONE);

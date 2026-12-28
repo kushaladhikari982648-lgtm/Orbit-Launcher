@@ -25,7 +25,14 @@ class LauncherBackgroundLayoutTest(unittest.TestCase):
 
     def test_wallpaper_continues_in_translucent_settings(self):
         activity = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/LauncherActivity.java').read_text()
-        self.assertIn('current instanceof MainMenuFragment || current instanceof SettingsWorkspaceFragment', activity)
+        # The default Orbit wallpaper shows on every launcher screen when no
+        # custom Tools wallpaper is set, and yields to it when one is.
+        self.assertIn('if (!mForeground || uri.isEmpty())', activity)
+        self.assertIn('mOrbitWallpaper.setVisibility(mForeground ? View.VISIBLE : View.GONE)', activity)
+        self.assertIn('R.id.orbit_wallpaper', activity)
+        for layout in sorted(RES.glob('layout*/activity_mojo_ui.xml')):
+            views = {view.get(ANDROID_ID): view.tag for view in ET.parse(layout).iter()}
+            self.assertEqual('ImageView', views.get('@+id/orbit_wallpaper'), str(layout))
         self.assertIn('if (mBackgroundVideo != null) mBackgroundVideo.stop()', activity)
         layout = ET.parse(RES / 'layout/fragment_settings_workspace.xml').getroot()
         background = '{http://schemas.android.com/apk/res/android}background'
