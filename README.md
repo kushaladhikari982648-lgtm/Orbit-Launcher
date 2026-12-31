@@ -56,7 +56,7 @@ The APK is generated under `app_mojo/build/outputs/apk/full/debug/`. On Windows 
 
 ## Credits and license
 
-This codebase is based on [MojoLauncher](https://github.com/MojoLauncher/MojoLauncher), which builds on [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher). The launcher icon is a Minecraft grass block. Thank you to all upstream contributors and the authors of the included components. See [LICENSE](LICENSE) and the notices in `app_mojo/src/main/assets/licenses` for license information.
+This codebase is based on [MojoLauncher](https://github.com/MojoLauncher/MojoLauncher), which builds on [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher). The launcher icon is the classic Orbit ring-and-block mark. Thank you to all upstream contributors and the authors of the included components. See [LICENSE](LICENSE) and the notices in `app_mojo/src/main/assets/licenses` for license information.
 
 ### Built-in experimental renderers
 

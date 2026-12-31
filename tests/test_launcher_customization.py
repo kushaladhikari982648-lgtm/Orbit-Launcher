@@ -43,14 +43,21 @@ class LauncherCustomizationTest(unittest.TestCase):
             self.assertIn('launcher_transparency_enabled',
                           (MAIN / source_path).read_text())
 
-    def test_application_id_and_grass_block_assets(self):
+    def test_application_id_and_orbit_logo_assets(self):
         gradle = (ROOT / 'app_mojo/build.gradle').read_text()
         self.assertIn('applicationId "net.ol.orbitlauncher"', gradle)
         self.assertIn('net.ol.orbitlauncher.scoped.gamefolder', gradle)
-        self.assertIn('R.drawable.ic_grass_block',
+        self.assertIn('R.drawable.ic_orbit_logo',
                       (MAIN / 'java/git/artdeell/mojo/instances/InstanceIconProvider.java').read_text())
-        self.assertTrue((MAIN / 'res/drawable/ic_grass_block.xml').is_file())
+        self.assertFalse((MAIN / 'res/drawable/ic_grass_block.xml').is_file())
+        self.assertTrue((MAIN / 'res/drawable-nodpi/ic_orbit_logo.png').read_bytes().startswith(b'\x89PNG'))
         self.assertTrue((ROOT / 'branding/orbit-icon.png').read_bytes().startswith(b'\x89PNG'))
+        # The classic mark keeps its transparency so the intro and cards can overlay it.
+        # IHDR byte 25 is the PNG color type; 6 means 8-bit RGBA with an alpha channel.
+        header = (MAIN / 'res/drawable-nodpi/ic_orbit_logo.png').read_bytes()[:26]
+        self.assertEqual(header[25], 6)
+        for layout in ('layout/fragment_select_auth_method.xml', 'layout-land/fragment_select_auth_method.xml'):
+            self.assertIn('@drawable/ic_orbit_logo', (MAIN / 'res' / layout).read_text())
 
     def test_update_notice_and_same_origin_download_are_wired(self):
         source = (MAIN / 'java/git/artdeell/mojo/updates/AppUpdateChecker.java').read_text()
@@ -76,13 +83,30 @@ class LauncherCustomizationTest(unittest.TestCase):
 
     def test_notification_vector_has_alpha_facets(self):
         android = '{http://schemas.android.com/apk/res/android}'
-        icon = ET.parse(MAIN / 'res/drawable/ic_grass_block_notification.xml')
+        icon = ET.parse(MAIN / 'res/drawable/ic_orbit_notification.xml')
         colors = [node.get(android + 'fillColor') for node in icon.iter('path')]
-        self.assertEqual(colors, ['#FFFFFFFF', '#D9FFFFFF', '#A6FFFFFF'])
+        self.assertEqual(colors, ['#FFFFFFFF', '#FFFFFFFF', '#D9FFFFFF', '#A6FFFFFF'])
         for source_path in ('java/git/artdeell/mojo/services/GameService.java',
                             'java/git/artdeell/mojo/services/ProgressService.java',
                             'java/git/artdeell/mojo/utils/NotificationUtils.java'):
-            self.assertIn('R.drawable.ic_grass_block_notification', (MAIN / source_path).read_text())
+            self.assertIn('R.drawable.ic_orbit_notification', (MAIN / source_path).read_text())
+
+    def test_spinner_and_chip_text_stays_within_bounds(self):
+        android = '{http://schemas.android.com/apk/res/android}'
+        account_row = ET.parse(MAIN / 'res/layout/item_account.xml').getroot()
+        username = next(node for node in account_row.iter()
+                        if node.get(android + 'id') == '@+id/account_item')
+        self.assertEqual(username.get(android + 'maxLines'), '1')
+        self.assertEqual(username.get(android + 'ellipsize'), 'end')
+        version_row = ET.parse(MAIN / 'res/layout/item_version_profile_layout.xml').getroot()
+        self.assertEqual(version_row.get(android + 'maxLines'), '1')
+        self.assertEqual(version_row.get(android + 'ellipsize'), 'end')
+        dashboard = ET.parse(MAIN / 'res/layout/fragment_launcher.xml')
+        spinner = next(node for node in dashboard.iter()
+                       if node.get(android + 'id') == '@+id/mc_version_spinner')
+        self.assertEqual(spinner.get(android + 'maxLines'), '1')
+        ids = [node.get(android + 'id') for node in dashboard.iter()]
+        self.assertIn('@+id/orbit_loader_summary', ids)
 
     def test_download_page_has_safe_unpublished_state(self):
         metadata = json.loads((ROOT / 'docs/release.json').read_text())

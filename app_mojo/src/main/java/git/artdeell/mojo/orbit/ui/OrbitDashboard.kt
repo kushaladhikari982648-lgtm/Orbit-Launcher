@@ -223,7 +223,7 @@ fun OrbitProfilesScreen(
                                 .padding(14.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Image(painterResource(R.drawable.ic_grass_block), null, contentScale = ContentScale.Crop, modifier = Modifier.size(46.dp).clip(RoundedCornerShape(10.dp)))
+                            Image(painterResource(R.drawable.ic_orbit_logo), null, contentScale = ContentScale.Crop, modifier = Modifier.size(46.dp).clip(RoundedCornerShape(10.dp)))
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(profile.name, color = Color.White, fontSize = 14.sp, fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -401,7 +401,7 @@ fun OrbitModpacksScreen(
     }
 }
 
-/** Mockup 07: centred sign-in card with the grass block on top. */
+/** Mockup 07: centred sign-in card with the orbit logo on top. */
 @Composable
 fun OrbitAccountScreen(
     onMicrosoft: () -> Unit,
@@ -411,7 +411,7 @@ fun OrbitAccountScreen(
 ) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(400.dp)) {
-            Image(painterResource(R.drawable.ic_grass_block), null, modifier = Modifier.size(68.dp).padding(top = 0.dp))
+            Image(painterResource(R.drawable.ic_orbit_logo), null, modifier = Modifier.size(68.dp).padding(top = 0.dp))
             GlassPanel(Modifier.fillMaxWidth()) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("Sign in", color = Color.White, fontSize = 27.sp, fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Medium)

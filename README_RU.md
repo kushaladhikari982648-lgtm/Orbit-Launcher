@@ -2,7 +2,7 @@
 
 <a href="./README.md">Readme in English</a>
 
-<img src="./branding/orbit-icon.png" align="left" width="150" height="150" alt="Orbit Launcher grass block icon">
+<img src="./branding/orbit-icon.png" align="left" width="150" height="150" alt="Orbit Launcher icon">
 
 [![Android CI](https://github.com/MojoLauncher/MojoLauncher/workflows/Android%20CI/badge.svg)](https://github.com/MojoLauncher/MojoLauncher/actions)
 [![GitHub commit activity](https://img.shields.io/github/commit-activity/m/MojoLauncher/MojoLauncher)](https://github.com/MojoLauncher/MojoLauncher/actions)

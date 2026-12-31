@@ -12,15 +12,16 @@
         android:layout_height="match_parent"
         android:layout_weight="1"
 
-        android:textColor="#F4F5F7" android:textSize="@dimen/_16ssp"
+        android:textColor="#F4F5F7" android:textSize="@dimen/_14ssp"
         android:gravity="center_vertical"
+        android:maxLines="1" android:ellipsize="end"
         android:drawablePadding="@dimen/_6sdp"
         android:paddingStart="@dimen/_8sdp"
         app:drawableStartSize="@dimen/_30sdp"
         app:drawableEndSize="@dimen/_30sdp"
 
         tools:text="HELLO THERE"
-        tools:drawableStart="@drawable/ic_grass_block"
+        tools:drawableStart="@drawable/ic_orbit_logo"
 
 
         tools:ignore="RtlSymmetry" />

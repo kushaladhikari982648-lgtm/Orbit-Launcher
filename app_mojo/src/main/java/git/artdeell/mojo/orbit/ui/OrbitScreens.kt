@@ -317,7 +317,7 @@ fun OrbitProfileEditorScreen(
         GlassPanel(Modifier.width(760.dp).fillMaxWidth()) {
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(painterResource(R.drawable.ic_grass_block), null, tint = Color.Unspecified, modifier = Modifier.size(44.dp))
+                    Icon(painterResource(R.drawable.ic_orbit_logo), null, tint = Color.Unspecified, modifier = Modifier.size(44.dp))
                     Spacer(Modifier.width(12.dp))
                     Text("Edit profile", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Medium)
                 }
@@ -476,7 +476,7 @@ fun OrbitSignInDetailsScreen(
                 GlassPanel(Modifier.weight(1f)) {
                     Column {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(painterResource(R.drawable.ic_grass_block), null, tint = Color.Unspecified, modifier = Modifier.size(28.dp))
+                            Icon(painterResource(R.drawable.ic_orbit_logo), null, tint = Color.Unspecified, modifier = Modifier.size(28.dp))
                             Spacer(Modifier.width(10.dp))
                             Text("Local offline", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Medium)
                         }

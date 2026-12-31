@@ -19,7 +19,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
 
-        tools:src="@drawable/ic_grass_block"
+        tools:src="@drawable/ic_orbit_logo"
         />
 
     <ImageView
@@ -32,7 +32,7 @@
         android:scaleType="centerCrop"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        tools:src="@drawable/ic_grass_block" />
+        tools:src="@drawable/ic_orbit_logo" />
 
     <TextView
         android:id="@+id/mod_title_textview"
