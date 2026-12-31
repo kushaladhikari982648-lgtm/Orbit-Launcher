@@ -106,12 +106,14 @@ public class LauncherPreferenceFragment extends PreferenceFragmentCompat impleme
                     .setPositiveButton(android.R.string.ok, null).show();
             return;
         }
+        // Search and file import first, then the saved skin library; Ely.by
+        // accounts keep the web pointer as the last entry.
         String[] options = account.authType == git.artdeell.mojo.authenticator.AuthType.ELY_BY
-                ? new String[]{getString(R.string.skin_search), getString(R.string.skin_file), getString(R.string.skin_ely_site)}
-                : new String[]{getString(R.string.skin_search), getString(R.string.skin_file)};
+                ? new String[]{getString(R.string.skin_search), getString(R.string.skin_file), getString(R.string.skin_library), getString(R.string.skin_ely_site)}
+                : new String[]{getString(R.string.skin_search), getString(R.string.skin_file), getString(R.string.skin_library)};
         new androidx.appcompat.app.AlertDialog.Builder(requireContext()).setTitle(R.string.skin_choices)
                 .setItems(options, (dialog, item) -> {
-                    if (item == 2) {
+                    if (account.authType == git.artdeell.mojo.authenticator.AuthType.ELY_BY && item == 3) {
                         new androidx.appcompat.app.AlertDialog.Builder(requireContext()).setMessage(R.string.skin_ely_info)
                                 .setNegativeButton(android.R.string.cancel, null)
                                 .setPositiveButton(android.R.string.ok, (d, w) -> git.artdeell.mojo.Tools.openURL(requireActivity(), "https://ely.by/skins/add"))
@@ -126,14 +128,51 @@ public class LauncherPreferenceFragment extends PreferenceFragmentCompat impleme
                                     String name = input.getText().toString().trim();
                                     loadSkin(() -> git.artdeell.mojo.skin.SkinService.fromPlayer(name));
                                 }).show();
-                    } else {
+                    } else if (item == 1) {
                         new androidx.appcompat.app.AlertDialog.Builder(requireContext()).setTitle(R.string.skin_model)
                                 .setItems(new String[]{getString(R.string.skin_classic), getString(R.string.skin_slim)}, (d, selected) -> {
                                     mSkinSlim = selected == 1;
                                     mSkinFile.launch(null);
                                 }).setNegativeButton(android.R.string.cancel, null).show();
+                    } else {
+                        showSkinLibrary();
                     }
                 }).setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    /** Saved skin library: preview an entry, apply it, or delete saved skins. */
+    private void showSkinLibrary() {
+        java.util.List<git.artdeell.mojo.skin.SkinLibrary.Entry> entries = git.artdeell.mojo.skin.SkinLibrary.list();
+        if (entries.isEmpty()) {
+            new androidx.appcompat.app.AlertDialog.Builder(requireContext()).setTitle(R.string.skin_library)
+                    .setMessage(R.string.skin_library_empty).setPositiveButton(android.R.string.ok, null).show();
+            return;
+        }
+        String[] names = new String[entries.size()];
+        for (int i = 0; i < entries.size(); i++) {
+            git.artdeell.mojo.skin.SkinLibrary.Entry entry = entries.get(i);
+            names[i] = entry.name + (entry.slim ? " · " + getString(R.string.skin_slim) : "");
+        }
+        new androidx.appcompat.app.AlertDialog.Builder(requireContext()).setTitle(R.string.skin_library)
+                .setItems(names, (dialog, which) -> showLibrarySkin(entries.get(which)))
+                .setNeutralButton(R.string.skin_library_delete, (d, w) -> deleteLibrarySkin(entries))
+                .setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    private void showLibrarySkin(git.artdeell.mojo.skin.SkinLibrary.Entry entry) {
+        loadSkin(() -> new git.artdeell.mojo.skin.SkinService.Skin(entry.load(), entry.slim));
+    }
+
+    private void deleteLibrarySkin(java.util.List<git.artdeell.mojo.skin.SkinLibrary.Entry> entries) {
+        String[] names = new String[entries.size()];
+        for (int i = 0; i < entries.size(); i++) names[i] = entries.get(i).name;
+        new androidx.appcompat.app.AlertDialog.Builder(requireContext()).setTitle(R.string.skin_library_delete)
+                .setItems(names, (dialog, which) -> git.artdeell.mojo.MojoApplication.sExecutorService.execute(() -> {
+                    try {
+                        git.artdeell.mojo.skin.SkinLibrary.delete(entries.get(which));
+                        git.artdeell.mojo.Tools.runOnUiThread(() -> { if (isAdded()) android.widget.Toast.makeText(requireContext(), R.string.skin_library_deleted, android.widget.Toast.LENGTH_SHORT).show(); });
+                    } catch (Exception e) { skinError(e); }
+                })).setNegativeButton(android.R.string.cancel, null).show();
     }
 
     private void loadSkin(SkinLoader loader) {
@@ -152,11 +191,12 @@ public class LauncherPreferenceFragment extends PreferenceFragmentCompat impleme
     }
 
     private void confirmSkin(git.artdeell.mojo.authenticator.accounts.Account account, git.artdeell.mojo.skin.SkinService.Skin skin) {
-        android.widget.ImageView image = new android.widget.ImageView(requireContext());
-        android.graphics.Bitmap bitmap = android.graphics.BitmapFactory.decodeByteArray(skin.png, 0, skin.png.length);
-        image.setImageBitmap(bitmap);
-        image.setAdjustViewBounds(true);
-        image.setMaxHeight((int) (240 * getResources().getDisplayMetrics().density));
+        git.artdeell.mojo.skin.SkinPreviewView preview = new git.artdeell.mojo.skin.SkinPreviewView(requireContext());
+        try { preview.setSkin(skin.png, skin.slim); }
+        catch (java.io.IOException e) { skinError(e); return; }
+        int density = (int) (140 * getResources().getDisplayMetrics().density);
+        preview.setMinimumWidth(density);
+        preview.setMinimumHeight(density + (int) (20 * getResources().getDisplayMetrics().density));
         boolean microsoft = account.authType == git.artdeell.mojo.authenticator.AuthType.MICROSOFT && !account.isLocal();
         git.artdeell.mojo.instances.Instance instance = git.artdeell.mojo.instances.Instances.loadSelectedInstance();
         if (!microsoft && instance == null) {
@@ -167,7 +207,8 @@ public class LauncherPreferenceFragment extends PreferenceFragmentCompat impleme
         String message = microsoft ? getString(R.string.skin_confirm, account.username)
                 : getString(R.string.skin_local_confirm, account.username, instance.name);
         new androidx.appcompat.app.AlertDialog.Builder(requireContext()).setTitle(R.string.skin_title)
-                .setMessage(message).setView(image)
+                .setMessage(message).setView(preview)
+                .setNeutralButton(R.string.skin_library_save, (d, w) -> saveSkinToLibrary(skin))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(microsoft ? R.string.skin_apply : R.string.skin_local_apply, (d, w) -> {
                     git.artdeell.mojo.authenticator.accounts.Account current = git.artdeell.mojo.authenticator.accounts.Accounts.getCurrent();
@@ -190,6 +231,25 @@ public class LauncherPreferenceFragment extends PreferenceFragmentCompat impleme
                             else git.artdeell.mojo.skin.SkinService.saveLocal(directory, current.username, skin);
                             git.artdeell.mojo.Tools.runOnUiThread(() -> {
                                 if (isAdded()) android.widget.Toast.makeText(requireContext(), microsoft ? R.string.skin_success : R.string.skin_local_success, android.widget.Toast.LENGTH_LONG).show();
+                            });
+                        } catch (Exception e) { skinError(e); }
+                    });
+                }).show();
+    }
+
+    private void saveSkinToLibrary(git.artdeell.mojo.skin.SkinService.Skin skin) {
+        android.widget.EditText input = new android.widget.EditText(requireContext());
+        input.setSingleLine(true);
+        input.setHint(R.string.skin_library_name_hint);
+        new androidx.appcompat.app.AlertDialog.Builder(requireContext()).setTitle(R.string.skin_library_save).setView(input)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                    String name = input.getText().toString().trim();
+                    git.artdeell.mojo.MojoApplication.sExecutorService.execute(() -> {
+                        try {
+                            git.artdeell.mojo.skin.SkinLibrary.save(name, skin);
+                            git.artdeell.mojo.Tools.runOnUiThread(() -> {
+                                if (isAdded()) android.widget.Toast.makeText(requireContext(), R.string.skin_library_saved, android.widget.Toast.LENGTH_SHORT).show();
                             });
                         } catch (Exception e) { skinError(e); }
                     });

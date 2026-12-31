@@ -163,6 +163,14 @@
     <string name="skin_no_profile">Select a game profile before saving a local skin.</string>
     <string name="skin_profile_changed">The selected profile changed. Please choose the skin again.</string>
     <string name="skin_account_changed">The selected account changed. Please start again.</string>
+    <string name="skin_library">Skin library</string>
+    <string name="skin_library_empty">No saved skins yet. Import a PNG or copy a player skin, then use “Save to library” to keep it here.</string>
+    <string name="skin_library_save">Save to library</string>
+    <string name="skin_library_name_hint">Skin name</string>
+    <string name="skin_library_saved">Skin saved to the library.</string>
+    <string name="skin_library_delete">Delete a skin…</string>
+    <string name="skin_library_deleted">Skin deleted from the library.</string>
+    <string name="skin_library_full">The skin library is full (maximum 64). Delete a skin first.</string>
     <string name="renderer_proton_unavailable">Proton was removed. Select another renderer in this profile.</string>
     <string name="renderer_rustgl">Rust gl [experimental]</string>
     <string name="renderer_mobileglues">MobileGlues (experimental)</string>

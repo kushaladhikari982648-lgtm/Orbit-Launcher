@@ -51,7 +51,8 @@ public final class SkinService {
         try { return JsonParser.parseString(new String(data, StandardCharsets.UTF_8)).getAsJsonObject(); }
         catch (RuntimeException e) { throw new IOException("Invalid profile response.", e); }
     }
-    private static Skin validate(byte[] png, boolean slim) throws IOException {
+    /** Shared skin validation; the launcher library stores the same PNG rules. */
+    public static Skin validate(byte[] png, boolean slim) throws IOException {
         byte[] magic = {(byte)137,80,78,71,13,10,26,10};
         if (png.length < magic.length) throw new IOException("Select a PNG skin.");
         for (int i = 0; i < magic.length; i++) if (png[i] != magic[i]) throw new IOException("Select a PNG skin.");
