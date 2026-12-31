@@ -4,7 +4,9 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
+import android.graphics.Matrix;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.util.AttributeSet;
 import android.view.View;
 
@@ -116,14 +118,27 @@ public class SkinPreviewView extends View {
         return Math.max(1f, Math.min(getWidth() / 18f, getHeight() / 34f));
     }
 
-    /** Maps the source texture rect onto an arbitrary destination quad. */
+    /** Maps the source texture rect onto a destination quad via an affine matrix. */
     private void quad(Canvas canvas, int sx, int sy, int w, int h,
                       float x0, float y0, float x1, float y1, float x2, float y2, float x3, float y3) {
         if (mSkin == null || mSkin.isRecycled()) return;
+        Matrix matrix = new Matrix();
         float[] src = {sx, sy, sx + w, sy, sx + w, sy + h, sx, sy + h};
         float[] dst = {x0, y0, x1, y1, x2, y2, x3, y3};
         try {
-            canvas.drawBitmap(mSkin, src, dst, mPaint);
+            // The preview quads are parallelograms, so the affine mapping always exists.
+            if (!matrix.setPolyToPoly(src, 0, dst, 0, 4)) return;
+            Path clip = new Path();
+            clip.moveTo(x0, y0);
+            clip.lineTo(x1, y1);
+            clip.lineTo(x2, y2);
+            clip.lineTo(x3, y3);
+            clip.close();
+            int save = canvas.save();
+            canvas.clipPath(clip);
+            canvas.concat(matrix);
+            canvas.drawBitmap(mSkin, 0, 0, mPaint);
+            canvas.restoreToCount(save);
         } catch (RuntimeException ignored) {
             // A malformed quad must never crash the launcher.
         }
