@@ -28,6 +28,24 @@ public final class FclRendererPlugin implements RenderSpec {
     public static final String PREFIX = "fcl-apk:";
     private static final String RUSTGL_PACKAGE = "np.com.gurkha.rustgl.plugin";
 
+    /** One user-configurable env entry from the V2 descriptor. */
+    public static final class ConfigEntry {
+        public final String key;
+        public final String kind; // ToggleableEnv, SelectableEnv or CustomizableEnv
+        public final String title; // resolved from the plugin's own string resources
+        public final String value; // effective default value (null = unset/off)
+        public final String rawValue; // descriptor value, kept for file-backed toggles
+        public final boolean showToggle;
+        public final boolean defaultOn;
+        public final List<String> options;
+        ConfigEntry(String key, String kind, String title, String value, String rawValue,
+                    boolean showToggle, boolean defaultOn, List<String> options) {
+            this.key = key; this.kind = kind; this.title = title; this.value = value;
+            this.rawValue = rawValue; this.showToggle = showToggle; this.defaultOn = defaultOn; this.options = options;
+        }
+        public String label() { return title != null && !title.isEmpty() ? title : key; }
+    }
+
     private static String pluginTitle(String packageName, String gl, String fallback) {
         // Match both the official package and its renderer library; keep all other
         // installed plugins' own labels unchanged.
@@ -39,12 +57,55 @@ public final class FclRendererPlugin implements RenderSpec {
     private final int glesVersion;
     private final Map<String, String> environment;
     private final List<String> dependencies;
+    private final List<ConfigEntry> config;
+    private final String minMcVer, maxMcVer;
 
     private FclRendererPlugin(String pkg, String title, String dir, String gl, String egl,
                               boolean pluginEgl, boolean forceGles, int glesVersion, Map<String, String> env, List<String> deps) {
+        this(pkg, title, dir, gl, egl, pluginEgl, forceGles, glesVersion, env, deps,
+                Collections.emptyList(), null, null);
+    }
+
+    private FclRendererPlugin(String pkg, String title, String dir, String gl, String egl,
+                              boolean pluginEgl, boolean forceGles, int glesVersion, Map<String, String> env, List<String> deps,
+                              List<ConfigEntry> config, String minMcVer, String maxMcVer) {
         this.packageName = pkg; this.title = title; this.libraryDir = dir;
         this.gl = gl; this.egl = egl; this.pluginEgl = pluginEgl; this.forceGles = forceGles; this.glesVersion = glesVersion;
         this.environment = env; this.dependencies = deps;
+        this.config = config; this.minMcVer = minMcVer; this.maxMcVer = maxMcVer;
+    }
+
+    /** The plugin package, used as the override key in RendererPluginConfig. */
+    public String packageName() { return packageName; }
+    /** User-configurable env entries from the V2 descriptor; empty for legacy plugins. */
+    public List<ConfigEntry> configEntries() { return config; }
+
+    /**
+     * Version constraint check against minMCVer/maxMCVer. Versions without a
+     * dotted numeric prefix (snapshots, unknown formats) stay allowed so the
+     * check can never brick a launch.
+     */
+    public boolean supportsVersion(String versionId) {
+        if ((minMcVer == null && maxMcVer == null) || versionId == null) return true;
+        String numeric = versionId.toLowerCase(java.util.Locale.ROOT).replaceAll("^[a-z]+", "");
+        int dash = numeric.indexOf('-');
+        if (dash > 0) numeric = numeric.substring(0, dash);
+        if (!numeric.matches("[0-9]+(\\.[0-9]+)*")) return true;
+        if (minMcVer != null && numeric.matches("[0-9]+(\\.[0-9]+)*") && compareDotted(numeric, minMcVer) < 0) return false;
+        if (maxMcVer != null && compareDotted(numeric, maxMcVer) > 0) return false;
+        return true;
+    }
+
+    private static int compareDotted(String a, String b) {
+        if (!b.matches("[0-9]+(\\.[0-9]+)*")) return 0;
+        String[] pa = a.split("\\."), pb = b.split("\\.");
+        int len = Math.max(pa.length, pb.length);
+        for (int i = 0; i < len; i++) {
+            int va = i < pa.length ? Integer.parseInt(pa[i]) : 0;
+            int vb = i < pb.length ? Integer.parseInt(pb[i]) : 0;
+            if (va != vb) return Integer.compare(va, vb);
+        }
+        return 0;
     }
 
     private static String metadataString(Context context, ApplicationInfo info, String key) {
@@ -131,6 +192,19 @@ public final class FclRendererPlugin implements RenderSpec {
         return value;
     }
 
+    /** Resolve a descriptor title MetaString against the plugin's own resources. */
+    private static String configTitle(Context context, ApplicationInfo info, JsonElement title) {
+        if (title == null || !title.isJsonObject()) return null;
+        JsonElement key = title.getAsJsonObject().get("key");
+        if (key == null || !key.isJsonPrimitive()) return null;
+        try {
+            android.content.res.Resources resources = context.getPackageManager().getResourcesForApplication(info);
+            int id = resources.getIdentifier(key.getAsString(), "string", info.packageName);
+            if (id != 0) return resources.getString(id);
+        } catch (Exception ignored) { /* Fall back to the env key. */ }
+        return null;
+    }
+
     /** Parse the public Zalith renderer-v2 descriptor and use its declared defaults. */
     private static FclRendererPlugin parseV2(Context context, ApplicationInfo info) {
         try {
@@ -144,6 +218,7 @@ public final class FclRendererPlugin implements RenderSpec {
             boolean pluginEgl = eglPlugin != null;
             String egl = pluginEgl ? eglPlugin : eglPath;
             if (gl == null || !RendererPluginPolicy.libraryName(egl) || !new File(dir, gl).isFile() || (pluginEgl && !new File(dir, egl).isFile())) return null;
+            String minMcVer = string(config, "minMCVer"), maxMcVer = string(config, "maxMCVer");
             List<String> deps = new ArrayList<>();
             JsonArray libraries = config.has("dlopenLibPaths") && config.get("dlopenLibPaths").isJsonArray() ? config.getAsJsonArray("dlopenLibPaths") : new JsonArray();
             if (libraries.size() > 64) return null;
@@ -153,6 +228,8 @@ public final class FclRendererPlugin implements RenderSpec {
                 if (name == null || !new File(dir, name).isFile()) return null;
                 deps.add(name);
             }
+            Map<String, String> overrides = RendererPluginConfig.overrides(context, info.packageName);
+            List<ConfigEntry> configEntries = new ArrayList<>();
             Map<String, String> env = new LinkedHashMap<>();
             JsonArray entries = config.has("env") && config.get("env").isJsonArray() ? config.getAsJsonArray("env") : new JsonArray();
             if (entries.size() > 128) return null;
@@ -161,13 +238,54 @@ public final class FclRendererPlugin implements RenderSpec {
                 JsonObject entry = item.getAsJsonObject();
                 String type = string(entry, "type"), key = string(entry, "key"), value = null;
                 if (key == null || !key.matches("[A-Za-z_][A-Za-z0-9_]*")) return null;
+                String title = configTitle(context, info, entry.get("title"));
+                String rawValue = null;
+                boolean configurable = false, showToggle = false, defaultOn = true;
+                List<String> options = null;
                 if ("NormalEnv".equals(type)) value = string(entry, "value");
                 else if ("ToggleableEnv".equals(type)) {
-                    if (!entry.has("toggle") || entry.get("toggle").getAsBoolean()) value = string(entry, "value");
+                    rawValue = string(entry, "value");
+                    defaultOn = !entry.has("toggle") || entry.get("toggle").getAsBoolean();
+                    value = defaultOn ? rawValue : null;
+                    configurable = true; showToggle = true;
                 } else if ("SelectableEnv".equals(type)) {
-                    if ((!entry.has("check") || entry.get("check").isJsonNull() || entry.get("check").getAsBoolean()) && entry.has("items") && entry.get("items").isJsonObject()) value = string(entry.getAsJsonObject("items"), "defaultValue");
-                } else if ("CustomizableEnv".equals(type)) value = string(entry, "defaultValue");
-                else return null;
+                    // check: true/false is the switch default, null hides the switch
+                    // and always enables the variable. items carries defaultValue + values.
+                    JsonElement check = entry.get("check");
+                    showToggle = check != null && !check.isJsonNull();
+                    defaultOn = showToggle && check.getAsBoolean();
+                    if (!entry.has("items") || !entry.get("items").isJsonObject()) return null;
+                    JsonObject items = entry.getAsJsonObject("items");
+                    String def = string(items, "defaultValue");
+                    options = new ArrayList<>();
+                    JsonArray values = items.has("values") && items.get("values").isJsonArray() ? items.getAsJsonArray("values") : new JsonArray();
+                    for (JsonElement option : values) {
+                        if (!option.isJsonPrimitive() || !option.getAsJsonPrimitive().isString()) return null;
+                        String optionValue = option.getAsString();
+                        if (optionValue.length() > 256 || optionValue.indexOf('\0') >= 0) return null;
+                        options.add(optionValue);
+                    }
+                    if (def != null && !options.contains(def)) options.add(0, def);
+                    value = defaultOn ? def : null;
+                    configurable = true;
+                } else if ("CustomizableEnv".equals(type)) {
+                    value = string(entry, "defaultValue");
+                    configurable = true;
+                } else return null;
+                // Apply the user's saved override; invalid ones fall back to the default.
+                if (configurable && overrides.containsKey(key)) {
+                    String override = overrides.get(key);
+                    if ("ToggleableEnv".equals(type)) {
+                        if ("true".equals(override)) value = rawValue;
+                        else if ("false".equals(override)) value = null;
+                    } else if ("SelectableEnv".equals(type)) {
+                        if ("false".equals(override) && !options.contains("false")) value = null;
+                        else if (options != null && options.contains(override)) value = override;
+                    } else if ("CustomizableEnv".equals(type)) {
+                        value = override.isEmpty() ? null : override;
+                    }
+                }
+                if (configurable) configEntries.add(new ConfigEntry(key, type, title, value, rawValue, showToggle, defaultOn, options));
                 if (value != null && !key.equals("POJAV_RENDERER") && !key.equals("LD_PRELOAD") && !key.equals("LD_LIBRARY_PATH")) {
                     value = envValue(value, dir);
                     if (value == null || value.indexOf('\0') >= 0) return null;
@@ -180,7 +298,7 @@ public final class FclRendererPlugin implements RenderSpec {
             String title = string(config, "displayName");
             if (title == null || title.isEmpty()) title = info.packageName;
             String label = context.getPackageManager().getApplicationLabel(info).toString();
-            return new FclRendererPlugin(info.packageName, pluginTitle(info.packageName, gl, title + " (" + label + ")"), dir.getAbsolutePath(), gl, egl, pluginEgl, RendererPluginPolicy.forceGles(rendererId, pluginEgl), glesVersion(env), env, deps);
+            return new FclRendererPlugin(info.packageName, pluginTitle(info.packageName, gl, title + " (" + label + ")"), dir.getAbsolutePath(), gl, egl, pluginEgl, RendererPluginPolicy.forceGles(rendererId, pluginEgl), glesVersion(env), env, deps, configEntries, minMcVer, maxMcVer);
         } catch (RuntimeException e) {
             Log.w("FclRenderer", "Invalid V2 descriptor from " + info.packageName, e);
             return null;

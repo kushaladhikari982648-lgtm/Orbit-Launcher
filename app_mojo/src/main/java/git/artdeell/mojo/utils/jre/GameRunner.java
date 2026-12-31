@@ -24,6 +24,7 @@ import git.artdeell.mojo.multirt.Runtime;
 import git.artdeell.mojo.prefs.LauncherPreferences;
 import git.artdeell.mojo.game.renderer.GameRenderer;
 import git.artdeell.mojo.game.renderer.RenderSpec;
+import git.artdeell.mojo.game.renderer.plugins.FclRendererPlugin;
 import git.artdeell.mojo.utils.DateUtils;
 import git.artdeell.mojo.utils.FileUtils;
 import git.artdeell.mojo.utils.GpuUtils;
@@ -196,6 +197,13 @@ public class GameRunner {
         versionInfo.downloads = null;
 
         RenderSpec renderer = gameRenderer.getCurrentRenderer();
+
+        // A renderer plugin declaring minMCVer/maxMCVer refuses versions outside
+        // its range instead of producing an unexplained black screen in game.
+        if (renderer instanceof FclRendererPlugin && !((FclRendererPlugin) renderer).supportsVersion(versionInfo.id)) {
+            if (showDialog(activity, R.string.plugin_version_unsupported)) return;
+            System.exit(0);
+        }
 
         if(!versionInfo.disableRendererChecks) {
             // Switch renderer to GL4ES when running a compat context version on LTW

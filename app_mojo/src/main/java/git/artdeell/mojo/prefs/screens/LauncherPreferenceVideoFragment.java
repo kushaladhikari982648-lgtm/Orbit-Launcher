@@ -37,6 +37,19 @@ public class LauncherPreferenceVideoFragment extends LauncherPreferenceFragment 
             registerForActivityResult(new OpenDocumentWithExtension("zip"), data -> {
                 if(data != null) DriverInstaller.installDriverFromUri(getContext(), data, this::openDriverDialog);
             });
+    // Local plugin imports go through the system package installer; after the
+    // user confirms, plugin discovery picks the APK up on the next refresh.
+    private final ActivityResultLauncher<Object> mInstallPluginApk =
+            registerForActivityResult(new OpenDocumentWithExtension("apk"), data -> {
+                if (data == null || getContext() == null) return;
+                android.content.Intent install = new android.content.Intent(android.content.Intent.ACTION_INSTALL_PACKAGE);
+                install.setData(data);
+                install.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                try { startActivity(install); }
+                catch (android.content.ActivityNotFoundException e) {
+                    android.widget.Toast.makeText(getContext(), R.string.plugin_install_failed, android.widget.Toast.LENGTH_LONG).show();
+                }
+            });
     @Override
     public void onCreatePreferences(Bundle b, String str) {
         addPreferencesFromResource(R.xml.pref_video);
@@ -102,6 +115,14 @@ public class LauncherPreferenceVideoFragment extends LauncherPreferenceFragment 
             openDriverDialog();
             return true;
         });
+        requirePreference("configure_plugins").setOnPreferenceClickListener(pref -> {
+            showPluginConfigDialog();
+            return true;
+        });
+        requirePreference("install_plugin_apk").setOnPreferenceClickListener(pref -> {
+            mInstallPluginApk.launch(null);
+            return true;
+        });
         SwitchPreferenceCompat customVk = requirePreference("zinkPreferSystemDriver", SwitchPreferenceCompat.class);
         boolean gplay = BuildConfig.BUILD_TYPE.equals("gplay");
         boolean isAdreno = GpuUtils.getGlInfo().isAdreno();
@@ -159,5 +180,97 @@ public class LauncherPreferenceVideoFragment extends LauncherPreferenceFragment 
         else
             preference.setSummary(driver.getName());
         preference.setVisible(true);
+    }
+
+    /** Lists installed FCL/Zalith renderer plugins and opens the config sheet for the picked one. */
+    private void showPluginConfigDialog() {
+        java.util.List<git.artdeell.mojo.game.renderer.plugins.FclRendererPlugin> plugins =
+                git.artdeell.mojo.game.renderer.plugins.FclRendererPlugin.discover(requireContext());
+        if (plugins.isEmpty()) {
+            new androidx.appcompat.app.AlertDialog.Builder(requireContext()).setTitle(R.string.plugin_config_title)
+                    .setMessage(R.string.plugin_config_empty).setPositiveButton(android.R.string.ok, null).show();
+            return;
+        }
+        String[] names = new String[plugins.size()];
+        for (int i = 0; i < plugins.size(); i++) names[i] = plugins.get(i).label();
+        new androidx.appcompat.app.AlertDialog.Builder(requireContext()).setTitle(R.string.plugin_config_title)
+                .setItems(names, (dialog, which) -> showPluginSheet(plugins.get(which)))
+                .setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    /** Renders the descriptor's Toggleable/Selectable/Customizable env entries. */
+    private void showPluginSheet(git.artdeell.mojo.game.renderer.plugins.FclRendererPlugin plugin) {
+        java.util.List<git.artdeell.mojo.game.renderer.plugins.FclRendererPlugin.ConfigEntry> entries = plugin.configEntries();
+        if (entries.isEmpty()) {
+            new androidx.appcompat.app.AlertDialog.Builder(requireContext()).setTitle(plugin.label())
+                    .setMessage(R.string.plugin_config_none).setPositiveButton(android.R.string.ok, null).show();
+            return;
+        }
+        android.widget.LinearLayout layout = new android.widget.LinearLayout(requireContext());
+        layout.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        layout.setPadding(pad, pad, pad, 0);
+        java.util.List<android.widget.CompoundButton> toggles = new java.util.ArrayList<>();
+        java.util.List<android.widget.Spinner> spinners = new java.util.ArrayList<>();
+        java.util.List<android.widget.EditText> inputs = new java.util.ArrayList<>();
+        for (git.artdeell.mojo.game.renderer.plugins.FclRendererPlugin.ConfigEntry entry : entries) {
+            android.widget.TextView label = new android.widget.TextView(requireContext());
+            label.setText(entry.label());
+            label.setPadding(0, pad / 2, 0, pad / 4);
+            layout.addView(label);
+            if ("ToggleableEnv".equals(entry.kind) || "SelectableEnv".equals(entry.kind) && entry.showToggle) {
+                androidx.appcompat.widget.SwitchCompat toggle = new androidx.appcompat.widget.SwitchCompat(requireContext());
+                toggle.setText(entry.key);
+                toggle.setChecked(entry.value != null || entry.defaultOn);
+                toggle.setTag(entry.key);
+                toggles.add(toggle);
+                layout.addView(toggle);
+            }
+            if ("SelectableEnv".equals(entry.kind) && entry.options != null) {
+                android.widget.Spinner spinner = new android.widget.Spinner(requireContext());
+                spinner.setAdapter(new android.widget.ArrayAdapter<>(requireContext(),
+                        android.R.layout.simple_spinner_dropdown_item,
+                        entry.options.toArray(new String[0])));
+                if (entry.value != null) {
+                    int index = entry.options.indexOf(entry.value);
+                    if (index >= 0) spinner.setSelection(index);
+                }
+                spinner.setTag(entry.key);
+                spinners.add(spinner);
+                layout.addView(spinner);
+            }
+            if ("CustomizableEnv".equals(entry.kind)) {
+                android.widget.EditText input = new android.widget.EditText(requireContext());
+                input.setSingleLine(true);
+                input.setText(entry.value != null ? entry.value : "");
+                input.setHint(entry.key);
+                input.setTag(entry.key);
+                inputs.add(input);
+                layout.addView(input);
+            }
+        }
+        new androidx.appcompat.app.AlertDialog.Builder(requireContext()).setTitle(plugin.label())
+                .setView(layout)
+                .setNeutralButton(R.string.plugin_config_reset, (d, w) -> {
+                    git.artdeell.mojo.game.renderer.plugins.RendererPluginConfig.clearAll(requireContext(), plugin.packageName());
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                    for (android.widget.CompoundButton toggle : toggles) {
+                        git.artdeell.mojo.game.renderer.plugins.RendererPluginConfig.setOverride(requireContext(),
+                                plugin.packageName(), (String) toggle.getTag(), "ToggleableEnv",
+                                toggle.isChecked() ? "true" : "false", null);
+                    }
+                    for (android.widget.Spinner spinner : spinners) {
+                        String selected = (String) spinner.getSelectedItem();
+                        git.artdeell.mojo.game.renderer.plugins.RendererPluginConfig.setOverride(requireContext(),
+                                plugin.packageName(), (String) spinner.getTag(), "SelectableEnv", selected, null);
+                    }
+                    for (android.widget.EditText input : inputs) {
+                        git.artdeell.mojo.game.renderer.plugins.RendererPluginConfig.setOverride(requireContext(),
+                                plugin.packageName(), (String) input.getTag(), "CustomizableEnv",
+                                input.getText().toString().trim(), null);
+                    }
+                }).show();
     }
 }

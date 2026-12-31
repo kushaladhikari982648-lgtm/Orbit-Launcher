@@ -17,6 +17,11 @@
 
         <Preference android:title="@string/fcl_plugin_renderer" android:summary="@string/fcl_plugin_notice" android:selectable="false" />
 
+        <Preference android:key="configure_plugins" android:persistent="false"
+            android:title="@string/plugin_config_title" android:summary="@string/plugin_config_summary" />
+        <Preference android:key="install_plugin_apk" android:persistent="false"
+            android:title="@string/plugin_install_title" android:summary="@string/plugin_install_summary" />
+
         <androidx.preference.SwitchPreferenceCompat
             android:defaultValue="false"
             android:key="ignoreNotch"

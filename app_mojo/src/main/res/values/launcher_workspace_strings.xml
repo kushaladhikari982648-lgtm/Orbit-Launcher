@@ -100,7 +100,16 @@
     <string name="launcher_video_error">Unable to load this wallpaper. Check file access and try a format supported by your device.</string>
     <string name="fcl_plugin_missing">Selected renderer plugin could not be found or its native libraries are unavailable. Install a compatible plugin or choose another renderer in the profile settings.</string>
     <string name="fcl_plugin_renderer">Experimental renderer plugin</string>
-    <string name="fcl_plugin_notice">Installed Zalith/FCL renderer APKs with supported legacy or V2 metadata appear in this list. V2 uses default settings; not all plugin options are configurable. Install only trusted APKs: native plugin code runs with launcher permissions. Device, ABI and game compatibility are not guaranteed.</string>
+    <string name="fcl_plugin_notice">Installed Zalith/FCL renderer APKs with supported legacy or V2 metadata appear in this list. V2 plugin options can be configured below; install only trusted APKs: native plugin code runs with launcher permissions. Device, ABI and game compatibility are not guaranteed.</string>
+    <string name="plugin_config_title">Configure renderer plugins</string>
+    <string name="plugin_config_summary">Review the switches, choices and values declared by an installed FCL/Zalith renderer plugin. Overrides persist for that plugin until reset.</string>
+    <string name="plugin_config_empty">No renderer plugins with configuration were found. Install an FCL or Zalith renderer plugin APK first.</string>
+    <string name="plugin_config_none">This renderer declares no configurable options.</string>
+    <string name="plugin_config_reset">Reset to plugin defaults</string>
+    <string name="plugin_install_title">Install renderer plugin APK</string>
+    <string name="plugin_install_summary">Pick a local renderer plugin APK and confirm the Android installer. The renderer appears in the list after installation. Install only APKs you trust.</string>
+    <string name="plugin_install_failed">No installer available for this APK.</string>
+    <string name="plugin_version_unsupported">The selected renderer plugin does not support this Minecraft version. Choose another renderer in the profile or Video settings.</string>
     <string name="force_vsync_unavailable">Not applied by the current renderer backend. Use the game’s VSync and frame limit settings instead.</string>
     <string name="performance_help_title">Performance tips</string>
     <string name="performance_help_summary">For a repeatable test, use the same world and settings. Try a lower resolution scale, reduce render and simulation distances, and test with and without VSync. Sustained performance may help consistency on supported devices but can reduce peak speed. Avoid overheating and excessive RAM allocation.</string>

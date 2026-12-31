@@ -24,7 +24,7 @@ public final class SkinService {
     public static final class Skin {
         public final byte[] png;
         public final boolean slim;
-        Skin(byte[] png, boolean slim) { this.png = png; this.slim = slim; }
+        public Skin(byte[] png, boolean slim) { this.png = png; this.slim = slim; }
     }
     private static byte[] readLimited(InputStream input) throws IOException {
         try (InputStream in = input; ByteArrayOutputStream out = new ByteArrayOutputStream()) {
