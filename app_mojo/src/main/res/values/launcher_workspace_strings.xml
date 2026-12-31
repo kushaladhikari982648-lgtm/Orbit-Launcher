@@ -138,7 +138,7 @@
     <string name="auto_performance_title">Automatic performance setup</string>
     <string name="auto_performance_summary">Review a conservative memory, resolution and renderer recommendation for the selected profile.</string>
     <string name="auto_performance_no_profile">Select a profile before applying performance settings.</string>
-    <string name="auto_performance_preview">Profile: %1$s\nMaximum Java heap: %2$d MB\nResolution: %3$d%%\nRenderer: %4$s\nJVM arguments: runtime defaults (no experimental flags)\n\nThis replaces this profile’s renderer and JVM arguments and the global heap, resolution, JVM arguments and low-end mode. It does not modify worlds or mods. Performance and renderer compatibility vary by device; this is a starting point, not a guarantee.</string>
+    <string name="auto_performance_preview">Profile: %1$s\nMaximum Java heap: %2$d MB\nResolution: %3$d%%\nRenderer: %4$s\nJVM arguments: runtime defaults (no experimental flags)\n\nOn 64-bit devices this also enables big-core CPU scheduling, and on Android 6+ the high-refresh-rate request for the game window; Android and the device decide whether to honor it.\n\nThis replaces this profile’s renderer and JVM arguments and the global heap, resolution, JVM arguments, CPU scheduling, refresh request and low-end mode. It does not modify worlds or mods. Performance and renderer compatibility vary by device; this is a starting point, not a guarantee.</string>
     <string name="auto_performance_done">Performance settings applied. Restart the game for changes to take effect.</string>
     <string name="skin_title">Minecraft skin</string>
     <string name="skin_summary">Choose a PNG or copy a player’s skin. Offline and Ely.by local skins require a compatible mod.</string>

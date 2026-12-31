@@ -246,6 +246,15 @@ public class LauncherPreferenceFragment extends PreferenceFragmentCompat impleme
                     LauncherPreferences.DEFAULT_PREF.edit().putInt("allocation", heap)
                             .putInt("resolutionRatio", resolution).putString("javaArgs", "")
                             .putBoolean("low_end_mode", total < 4096).apply();
+                    // On 64-bit devices the game threads benefit from the big-core
+                    // scheduler, and capable panels accept the high-refresh request.
+                    // Both improve frame pacing without touching the JVM arguments.
+                    android.content.SharedPreferences.Editor editor = LauncherPreferences.DEFAULT_PREF.edit();
+                    boolean cpuBoost = !git.artdeell.mojo.Architecture.is32BitsDevice();
+                    if (cpuBoost) editor.putBoolean("bigCoreAffinity", true);
+                    boolean highRefresh = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M;
+                    if (highRefresh) editor.putBoolean("high_refresh_rate", true);
+                    if (cpuBoost || highRefresh) editor.apply();
                     LauncherPreferences.loadPreferences(context);
                     android.widget.Toast.makeText(context, R.string.auto_performance_done, android.widget.Toast.LENGTH_LONG).show();
                 }).show();
