@@ -41,11 +41,14 @@ class LauncherCustomizationTest(unittest.TestCase):
         prefs = ET.parse(MAIN / 'res/xml/pref_launcher.xml')
         keys = [n.get('{http://schemas.android.com/apk/res/android}key') for n in prefs.iter()]
         self.assertIn('launcher_colour', keys)
-        screen = (MAIN / 'java/git/artdeell/mojo/prefs/screens/LauncherPreferenceFragment.java').read_text()
+        screen = (MAIN / 'java/git/artdeell/mojo/prefs/screens/LauncherPreferenceLauncherFragment.java').read_text()
+        self.assertIn('requirePreference("launcher_colour")', screen)
         self.assertIn('showLauncherColourDialog', screen)
         self.assertIn('BentoTheme.saveColors(color', screen)
         self.assertIn('BentoTheme.resetColors()', screen)
         self.assertIn('getActivity().recreate()', screen)
+        general = (MAIN / 'java/git/artdeell/mojo/prefs/screens/LauncherPreferenceFragment.java').read_text()
+        self.assertNotIn('launcher_colour', general)
         shell = ET.parse(MAIN / 'res/layout-land/activity_mojo_ui.xml')
         shell_tags = [n.get('{http://schemas.android.com/apk/res/android}tag') for n in shell.iter()]
         self.assertIn('bento_squircle_select', shell_tags)
