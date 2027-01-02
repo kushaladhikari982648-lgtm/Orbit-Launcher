@@ -145,7 +145,7 @@ jobs:
   publish-nightly:
     name: Update nightly pre-release
     needs: build
-    if: github.event_name == 'push' && github.repository == 'kushaladhikari982648-lgtm/Orbit-Launcher' && github.ref == 'refs/heads/arena/855b4a32-orbit-launcher' && !startsWith(github.event.head_commit.message, 'Release Orbit Launcher 1.0.3') && !startsWith(github.event.head_commit.message, 'Re-release Orbit Launcher 1.0.3 with intro')
+    if: github.event_name == 'push' && github.repository == 'kushaladhikari982648-lgtm/Orbit-Launcher' && (github.ref == 'refs/heads/arena/855b4a32-orbit-launcher' || github.ref == 'refs/heads/arena/f4adbfde-orbit-launcher') && !startsWith(github.event.head_commit.message, 'Release Orbit Launcher 1.0.3') && !startsWith(github.event.head_commit.message, 'Re-release Orbit Launcher 1.0.3 with intro')
     runs-on: ubuntu-22.04
     permissions:
       contents: write
@@ -358,7 +358,7 @@ jobs:
   publish-ui-preview:
     name: Publish UI preview pre-release
     needs: build
-    if: github.repository == 'kushaladhikari982648-lgtm/Orbit-Launcher' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/arena/a4f79bf3-orbit-launcher' || github.ref == 'refs/heads/arena/f4adbfde-orbit-launcher')))
+    if: github.repository == 'kushaladhikari982648-lgtm/Orbit-Launcher' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/arena/a4f79bf3-orbit-launcher' || (github.ref == 'refs/heads/arena/f4adbfde-orbit-launcher' && startsWith(github.event.head_commit.message, 'Release UI preview')))))
     runs-on: ubuntu-22.04
     permissions:
       contents: write
