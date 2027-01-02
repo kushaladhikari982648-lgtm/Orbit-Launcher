@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Bento hero card for the sign-in card. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <corners android:radius="28dp" />
-    <gradient android:angle="135" android:startColor="#C44A3568" android:centerColor="#B2332D55" android:endColor="#C41D2A4A" />
-    <stroke android:width="1dp" android:color="#66FFFFFF" />
+    <solid android:color="#DD1B2136" />
+    <stroke android:width="1dp" android:color="#40FFFFFF" />
 </shape>

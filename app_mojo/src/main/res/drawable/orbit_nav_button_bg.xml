@@ -1,30 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Bento nav tile for sidebar and download buttons. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_selected="true">
         <shape android:shape="rectangle">
-            <corners android:radius="16dp" />
-            <gradient android:angle="135" android:startColor="#D94A3A75" android:endColor="#B82A3A66" />
+            <corners android:radius="18dp" />
+            <solid android:color="#E62A3153" />
             <stroke android:width="1.5dp" android:color="#FF38E1FF" />
         </shape>
     </item>
     <item android:state_pressed="true">
         <shape android:shape="rectangle">
-            <corners android:radius="16dp" />
+            <corners android:radius="18dp" />
             <solid android:color="#80483A6E" />
             <stroke android:width="1dp" android:color="#99FFFFFF" />
         </shape>
     </item>
     <item android:state_enabled="false">
         <shape android:shape="rectangle">
-            <corners android:radius="16dp" />
+            <corners android:radius="18dp" />
             <solid android:color="#66565E6E" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
-            <corners android:radius="16dp" />
-            <gradient android:angle="135" android:startColor="#B82C3654" android:endColor="#A6202A44" />
-            <stroke android:width="1dp" android:color="#4DFFFFFF" />
+            <corners android:radius="18dp" />
+            <solid android:color="#B3232B4A" />
+            <stroke android:width="1dp" android:color="#33FFFFFF" />
         </shape>
     </item>
 </selector>

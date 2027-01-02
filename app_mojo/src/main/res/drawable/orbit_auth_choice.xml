@@ -1,24 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Bento choice tile for the sign-in provider buttons. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_pressed="true">
         <shape android:shape="rectangle">
-            <corners android:radius="26dp" />
-            <solid android:color="#A64A3A75" />
+            <corners android:radius="18dp" />
+            <solid android:color="#E64A3A75" />
             <stroke android:width="1.5dp" android:color="#FF38E1FF" />
         </shape>
     </item>
     <item android:state_focused="true">
         <shape android:shape="rectangle">
-            <corners android:radius="26dp" />
+            <corners android:radius="18dp" />
             <solid android:color="#803A3570" />
             <stroke android:width="1.5dp" android:color="#FF38E1FF" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
-            <corners android:radius="26dp" />
-            <gradient android:angle="135" android:startColor="#B82C3654" android:endColor="#A6242B4A" />
-            <stroke android:width="1dp" android:color="#59FFFFFF" />
+            <corners android:radius="18dp" />
+            <solid android:color="#CC232B4A" />
+            <stroke android:width="1dp" android:color="#33FFFFFF" />
         </shape>
     </item>
 </selector>

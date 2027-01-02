@@ -11,15 +11,17 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="12dp">
+        android:padding="10dp">
 
         <TextView android:id="@+id/christmas_greeting" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="@string/christmas_greeting" android:textColor="#C9EACF" android:textSize="14sp" android:padding="8dp" />
+            android:background="@drawable/bento_chip" android:padding="10dp"
+            android:layout_marginBottom="8dp"
+            android:text="@string/christmas_greeting" android:textColor="#C9EACF" android:textSize="14sp" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
+            android:layout_marginBottom="8dp"
             android:tag="orbit_panel" android:background="@drawable/launcher_workspace_card"
             android:orientation="vertical"
             android:padding="16dp">
@@ -55,7 +57,7 @@
                     android:id="@+id/edit_profile_button"
                     android:layout_width="@dimen/_52sdp"
                     android:layout_height="@dimen/_52sdp"
-                    android:background="?android:attr/selectableItemBackground"
+                    android:background="@drawable/orbit_glass_circle"
                     android:contentDescription="@string/launcher_edit_profile"
                     android:src="@drawable/ic_px_edit" />
             </LinearLayout>
@@ -84,64 +86,108 @@
                 android:textAllCaps="true" />
         </LinearLayout>
 
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:paddingBottom="6dp"
+            android:text="@string/launcher_tools_heading"
+            android:textColor="#B8BEC8"
+            android:textSize="12sp"
+            android:textAllCaps="true" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:tag="orbit_panel" android:background="@drawable/launcher_workspace_card"
-            android:orientation="vertical"
-            android:padding="12dp">
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingStart="8dp"
-                android:paddingEnd="8dp"
-                android:paddingBottom="4dp"
-                android:text="@string/launcher_tools_heading"
-                android:textColor="#B8BEC8"
-                android:textSize="12sp"
-                android:textAllCaps="true" />
+            android:orientation="horizontal"
+            android:paddingStart="4dp" android:paddingEnd="4dp">
 
             <com.kdt.mcgui.LauncherMenuButton
                 android:id="@+id/custom_control_button"
                 style="@style/LauncherMenuButton.Universal"
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="@dimen/_52sdp"
+                android:layout_margin="4dp"
+                android:background="@drawable/orbit_tile_bg"
                 android:drawableStart="@drawable/ic_px_gamepad"
                 android:text="@string/mcl_option_customcontrol" />
             <com.kdt.mcgui.LauncherMenuButton
                 android:id="@+id/open_files_button"
                 style="@style/LauncherMenuButton.Universal"
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="@dimen/_52sdp"
+                android:layout_margin="4dp"
+                android:background="@drawable/orbit_tile_bg"
                 android:drawableStart="@drawable/ic_px_folder"
                 android:text="@string/mcl_button_open_directory" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:paddingStart="4dp" android:paddingEnd="4dp">
+
             <com.kdt.mcgui.LauncherMenuButton
                 android:id="@+id/install_jar_button"
                 style="@style/LauncherMenuButton.Universal"
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="@dimen/_52sdp"
+                android:layout_margin="4dp"
+                android:background="@drawable/orbit_tile_bg"
                 android:drawableStart="@drawable/ic_px_java_run"
                 android:text="@string/main_install_jar_file" />
             <com.kdt.mcgui.LauncherMenuButton
                 android:id="@+id/share_logs_button"
                 style="@style/LauncherMenuButton.Universal"
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="@dimen/_52sdp"
+                android:layout_margin="4dp"
+                android:background="@drawable/orbit_tile_bg"
                 android:drawableStart="@drawable/ic_px_sharelog"
                 android:text="@string/main_share_logs" />
-            <com.kdt.mcgui.LauncherMenuButton
-                android:id="@+id/background_video_button"
-                style="@style/LauncherMenuButton.Universal"
-                android:layout_width="match_parent"
-                android:drawableStart="@drawable/ic_px_image"
-                android:text="@string/launcher_video_background" />
+        </LinearLayout>
+
+        <com.kdt.mcgui.LauncherMenuButton
+            android:id="@+id/background_video_button"
+            style="@style/LauncherMenuButton.Universal"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_52sdp"
+            android:layout_marginHorizontal="8dp"
+            android:layout_marginVertical="4dp"
+            android:background="@drawable/orbit_tile_bg"
+            android:drawableStart="@drawable/ic_px_image"
+            android:text="@string/launcher_video_background" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:paddingStart="4dp" android:paddingEnd="4dp">
+
             <com.kdt.mcgui.LauncherMenuButton
                 android:id="@+id/news_button"
                 style="@style/LauncherMenuButton.Universal"
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="@dimen/_52sdp"
+                android:layout_margin="4dp"
+                android:background="@drawable/orbit_tile_bright"
                 android:drawableStart="@drawable/ic_px_book"
                 android:text="@string/mcl_tab_wiki" />
             <com.kdt.mcgui.LauncherMenuButton
                 android:id="@+id/social_media_button"
                 style="@style/LauncherMenuButton.Universal"
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="@dimen/_52sdp"
+                android:layout_margin="4dp"
+                android:background="@drawable/orbit_tile_bright"
                 android:drawableStart="@drawable/ic_social_media"
                 android:text="@string/mcl_button_social_media" />
         </LinearLayout>
