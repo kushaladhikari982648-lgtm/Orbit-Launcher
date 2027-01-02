@@ -73,13 +73,10 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Status chips + dock (mockup 01) -->
+    <!-- Status chips, left middle (mockup 01) -->
     <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:layout_gravity="bottom|center_horizontal" android:orientation="vertical"
-        android:gravity="center_horizontal" android:paddingBottom="16dp">
-
-        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:orientation="horizontal" android:gravity="center">
+        android:layout_gravity="start|center_vertical" android:layout_marginStart="16dp"
+        android:orientation="horizontal" android:gravity="center">
             <TextView android:id="@+id/renderer_summary" android:tag="bento_chip"
                 android:layout_width="wrap_content" android:layout_height="36dp"
                 android:background="@drawable/orbit_glass_chip" android:gravity="center"
@@ -100,11 +97,16 @@
                 android:paddingHorizontal="14dp" android:textSize="11sp" android:textColor="#F4F5F7"
                 android:fontFamily="sans-serif-medium" android:ellipsize="end" android:singleLine="true"
                 android:maxWidth="180dp" android:text="Fabric" />
-        </LinearLayout>
+    </LinearLayout>
 
-        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="12dp" android:orientation="horizontal" android:gravity="center_vertical"
-            android:tag="bento_dock" android:background="@drawable/orbit_dock_bg" android:padding="10dp" android:elevation="8dp">
+    <!-- Pill dock (mockup 01) -->
+    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal" android:orientation="vertical"
+        android:gravity="center_horizontal" android:paddingBottom="16dp">
+
+    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical"
+        android:tag="bento_dock" android:background="@drawable/orbit_dock_bg" android:padding="10dp" android:elevation="8dp">
 
             <LinearLayout android:id="@+id/orbit_account_chip" android:tag="bento_chip"
                 android:layout_width="wrap_content" android:layout_height="56dp" android:minWidth="150dp"
