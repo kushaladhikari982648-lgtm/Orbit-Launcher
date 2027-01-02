@@ -182,6 +182,8 @@ public class LauncherActivity extends BaseActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_mojo_ui);
+        // Paint every tagged bento tile from the Launcher colour preferences.
+        git.artdeell.mojo.orbit.ui.BentoTheme.apply(findViewById(android.R.id.content));
         MoJsonDownloader.prepareSubstitutionMap(getAssets());
 
         try {

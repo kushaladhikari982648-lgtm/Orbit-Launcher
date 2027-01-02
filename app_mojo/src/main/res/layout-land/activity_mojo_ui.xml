@@ -5,11 +5,11 @@
     android:layout_height="match_parent"
     android:background="@color/background_app">
 
-    <!-- Default Orbit sunset-islands wallpaper. Hidden when a custom
-         video/image wallpaper from Tools is active. -->
+    <!-- Default black backdrop. Hidden when a custom video/image wallpaper
+         from Tools is active, so live and normal wallpapers show through. -->
     <ImageView android:id="@+id/orbit_wallpaper"
         android:layout_width="0dp" android:layout_height="0dp"
-        android:src="@drawable/orbit_wallpaper" android:scaleType="centerCrop"
+        android:background="@android:color/black"
         android:importantForAccessibility="no"
         app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent" app:layout_constraintBottom_toBottomOf="parent" />
@@ -54,6 +54,7 @@
 
         <com.kdt.mcgui.AccountSpinner
             android:id="@+id/account_spinner"
+            android:tag="bento_chip"
             android:layout_width="172dp" android:layout_height="52dp"
             android:layout_marginStart="16dp"
             android:background="@drawable/orbit_glass_chip"
@@ -72,36 +73,42 @@
         app:layout_constraintEnd_toEndOf="parent">
 
         <ImageButton android:id="@+id/orbit_rail_versions"
+            android:tag="bento_squircle_select"
             android:layout_width="40dp" android:layout_height="40dp" android:layout_marginBottom="7dp"
             android:background="@drawable/orbit_glass_circle" android:src="@drawable/orbit_ic_cube"
             android:scaleType="fitCenter" android:padding="10dp"
             android:contentDescription="@string/launcher_profile_heading" />
 
         <ImageButton android:id="@+id/orbit_rail_mods"
+            android:tag="bento_squircle_select"
             android:layout_width="40dp" android:layout_height="40dp" android:layout_marginBottom="7dp"
             android:background="@drawable/orbit_glass_circle" android:src="@drawable/ic_px_folder"
             android:scaleType="fitCenter" android:padding="10dp"
             android:contentDescription="@string/launcher_mods" />
 
         <ImageButton android:id="@+id/orbit_rail_modpacks"
+            android:tag="bento_squircle_select"
             android:layout_width="40dp" android:layout_height="40dp" android:layout_marginBottom="7dp"
             android:background="@drawable/orbit_glass_circle" android:src="@drawable/orbit_ic_layers"
             android:scaleType="fitCenter" android:padding="10dp"
             android:contentDescription="@string/launcher_modpacks" />
 
         <ImageButton android:id="@+id/orbit_rail_tools"
+            android:tag="bento_squircle_select"
             android:layout_width="40dp" android:layout_height="40dp" android:layout_marginBottom="7dp"
             android:background="@drawable/orbit_glass_circle" android:src="@drawable/ic_px_runtime_mgr"
             android:scaleType="fitCenter" android:padding="10dp"
             android:contentDescription="@string/launcher_tools_heading" />
 
         <ImageButton android:id="@+id/orbit_rail_discord"
+            android:tag="bento_squircle_select"
             android:layout_width="40dp" android:layout_height="40dp" android:layout_marginBottom="7dp"
             android:background="@drawable/orbit_glass_circle" android:src="@drawable/ic_discord"
             android:scaleType="fitCenter" android:padding="10dp" android:tint="#E8F6FF"
             android:contentDescription="@string/launcher_discord" />
 
         <ImageButton android:id="@+id/setting_button"
+            android:tag="bento_squircle_select"
             android:layout_width="40dp" android:layout_height="40dp"
             android:background="@drawable/orbit_glass_circle"
             android:src="@drawable/ic_px_sliders" android:scaleType="fitCenter" android:padding="10dp"

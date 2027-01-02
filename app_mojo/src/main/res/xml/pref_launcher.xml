@@ -34,5 +34,12 @@
             android:max="100"
             app:seekBarIncrement="5"
             app:showSeekBarValue="true" />
+
+        <Preference
+            android:key="launcher_colour"
+            android:persistent="false"
+            android:title="@string/launcher_colour_title"
+            android:summary="@string/launcher_colour_summary"
+            android:icon="@drawable/ic_px_edit" />
     </PreferenceCategory>
 </PreferenceScreen>

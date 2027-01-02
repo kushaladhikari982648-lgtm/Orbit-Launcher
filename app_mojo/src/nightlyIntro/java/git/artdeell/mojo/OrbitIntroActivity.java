@@ -29,10 +29,8 @@ public final class OrbitIntroActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         Log.i("OrbitIntro", "ORBIT_INTRO_STARTED");
-        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN
-                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        applyImmersive();
         deadline = SystemClock.elapsedRealtime() + 10000; // Fallback if the page cannot finish loading.
         try {
             webView = new WebView(this);
@@ -77,6 +75,7 @@ public final class OrbitIntroActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         resumed = true;
+        applyImmersive();
         if (webView != null) {
             webView.onResume();
             webView.evaluateJavascript("if (typeof audio !== 'undefined' && audio) audio.resume()", null);
@@ -97,14 +96,32 @@ public final class OrbitIntroActivity extends Activity {
 
     @Override public void onBackPressed() { continueToLauncher(); }
 
+    private void applyImmersive() {
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+    }
+
     private void continueToLauncher() {
         if (completed || isFinishing()) return;
         completed = true;
         handler.removeCallbacks(finishIntro);
+        // Fade the intro away and cross-fade into the launcher instead of
+        // cutting straight to black.
+        if (webView != null) {
+            webView.animate().alpha(0f).setDuration(650).withEndAction(this::launchLauncher).start();
+        } else {
+            launchLauncher();
+        }
+    }
+
+    private void launchLauncher() {
         Intent intent = new Intent(this, TestStorageActivity.class);
         intent.putExtra("orbit_intro_complete", true);
         startActivity(intent);
         finish();
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
     }
 
     @Override protected void onDestroy() {

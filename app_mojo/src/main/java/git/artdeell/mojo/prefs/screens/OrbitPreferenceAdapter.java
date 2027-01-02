@@ -29,6 +29,7 @@ class OrbitPreferenceAdapter extends PreferenceGroupAdapter {
         Preference preference = getItem(position);
         boolean category = preference instanceof PreferenceCategory;
         holder.itemView.setBackground(category ? null : ContextCompat.getDrawable(holder.itemView.getContext(), R.drawable.orbit_preference_row));
+        git.artdeell.mojo.orbit.ui.BentoTheme.apply(holder.itemView);
         TextView title = (TextView) holder.findViewById(android.R.id.title);
         TextView summary = (TextView) holder.findViewById(android.R.id.summary);
         View icon = holder.findViewById(android.R.id.icon);

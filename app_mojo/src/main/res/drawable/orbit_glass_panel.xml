@@ -2,6 +2,6 @@
 <!-- Bento panel tile for full-screen overlays such as the tools grid. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <corners android:radius="26dp" />
-    <solid android:color="#D91B2136" />
+    <solid android:color="#D9141519" />
     <stroke android:width="1dp" android:color="#33FFFFFF" />
 </shape>

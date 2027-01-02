@@ -87,8 +87,8 @@ public class LauncherPreferenceFragment extends PreferenceFragmentCompat impleme
             showSkinChoices();
             return true;
         });
-        requirePreference("auto_performance").setOnPreferenceClickListener(preference -> {
-            showPerformanceRecommendation();
+        requirePreference("launcher_colour").setOnPreferenceClickListener(preference -> {
+            showLauncherColourDialog();
             return true;
         });
     }
@@ -265,60 +265,78 @@ public class LauncherPreferenceFragment extends PreferenceFragmentCompat impleme
         });
     }
 
-    private void showPerformanceRecommendation() {
-        android.content.Context context = getContext();
-        if (context == null) return;
-        git.artdeell.mojo.instances.Instance instance = git.artdeell.mojo.instances.Instances.loadSelectedInstance();
-        if (instance == null) {
-            android.widget.Toast.makeText(context, R.string.auto_performance_no_profile, android.widget.Toast.LENGTH_LONG).show();
-            return;
-        }
-        int total = git.artdeell.mojo.Tools.getTotalDeviceMemory(context);
-        int available = git.artdeell.mojo.Tools.getFreeDeviceMemory(context);
-        int heap = git.artdeell.mojo.prefs.HeapAllocationPolicy.recommendedAllocationMb(total, available, !git.artdeell.mojo.Architecture.is32BitsDevice());
-        android.util.DisplayMetrics metrics = context.getResources().getDisplayMetrics();
-        int side = Math.max(1, Math.min(metrics.widthPixels, metrics.heightPixels));
-        int increment = context.getResources().getInteger(R.integer.resolution_seekbar_increment);
-        int resolution = Math.min(100, Math.max(50, (int) Math.ceil((72000.0 / side) / increment) * increment));
+    /** Launcher colour: swatch pickers for the interface background and outlines. */
+    private void showLauncherColourDialog() {
+        int[] swatches = {0xFF000000, 0xFF101114, 0xFF17181D, 0xFF1E2025, 0xFF26282E,
+                0xFF12151F, 0xFF1D2A4A, 0xFF2A1B36, 0xFF12322E, 0xFF808088, 0xFFFFFFFF};
+        android.widget.LinearLayout column = new android.widget.LinearLayout(requireContext());
+        column.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int pad = (int) (16 * getResources().getDisplayMetrics().density);
+        column.setPadding(pad, pad / 2, pad, 0);
 
-        // The GLES3 built-in is a sensible modern starting point, not an FPS benchmark.
-        // Old compatibility-context versions use GL4ES. Do not guess when metadata is absent.
-        String chosen = instance.getLaunchRenderer();
-        try {
-            git.artdeell.mojo.JVersionList.Version version = git.artdeell.mojo.Tools.getVersionInfo(instance.versionId);
-            java.util.Date release = git.artdeell.mojo.utils.DateUtils.getOriginalReleaseDate(version);
-            if (release != null) {
-                boolean old = git.artdeell.mojo.utils.DateUtils.dateBefore(release, 2021, 3, 9);
-                String candidate = old ? git.artdeell.mojo.game.renderer.def.Renderers.GL4ES_RENDERER : git.artdeell.mojo.game.renderer.def.Renderers.LTW_RENDERER;
-                git.artdeell.mojo.game.renderer.RenderSpec spec = git.artdeell.mojo.game.renderer.GameRenderer.getKnownRenderer(candidate);
-                if (spec != null && spec.compatibleDevice(context)) chosen = candidate;
-            }
-        } catch (Exception ignored) { /* Keep selected renderer when game metadata is unavailable. */ }
-        final String renderer = chosen;
-        new androidx.appcompat.app.AlertDialog.Builder(context)
-                .setTitle(R.string.auto_performance_title)
-                .setMessage(getString(R.string.auto_performance_preview, instance.name, heap, resolution, renderer))
-                .setNegativeButton(android.R.string.cancel, null)
+        column.addView(swatchLabel(R.string.launcher_colour_background));
+        column.addView(swatchRow(swatches, true));
+        column.addView(swatchLabel(R.string.launcher_colour_outline));
+        column.addView(swatchRow(swatches, false));
+
+        new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                .setTitle(R.string.launcher_colour_title)
+                .setView(column)
+                .setNeutralButton(R.string.launcher_colour_reset, (dialog, which) -> {
+                    git.artdeell.mojo.orbit.ui.BentoTheme.resetColors();
+                    applyLauncherColours();
+                })
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> {
-                    instance.renderer = renderer;
-                    instance.jvmArgs = null;
-                    try { instance.write(); }
-                    catch (java.io.IOException e) { git.artdeell.mojo.Tools.showErrorRemote(e); return; }
-                    LauncherPreferences.DEFAULT_PREF.edit().putInt("allocation", heap)
-                            .putInt("resolutionRatio", resolution).putString("javaArgs", "")
-                            .putBoolean("low_end_mode", total < 4096).apply();
-                    // On 64-bit devices the game threads benefit from the big-core
-                    // scheduler, and capable panels accept the high-refresh request.
-                    // Both improve frame pacing without touching the JVM arguments.
-                    android.content.SharedPreferences.Editor editor = LauncherPreferences.DEFAULT_PREF.edit();
-                    boolean cpuBoost = !git.artdeell.mojo.Architecture.is32BitsDevice();
-                    if (cpuBoost) editor.putBoolean("bigCoreAffinity", true);
-                    boolean highRefresh = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M;
-                    if (highRefresh) editor.putBoolean("high_refresh_rate", true);
-                    if (cpuBoost || highRefresh) editor.apply();
-                    LauncherPreferences.loadPreferences(context);
-                    android.widget.Toast.makeText(context, R.string.auto_performance_done, android.widget.Toast.LENGTH_LONG).show();
+                    applyLauncherColours();
+                    if (isAdded() && getActivity() != null) getActivity().recreate();
                 }).show();
+    }
+
+    private android.widget.TextView swatchLabel(int textRes) {
+        android.widget.TextView label = new android.widget.TextView(requireContext());
+        label.setText(textRes);
+        label.setTextColor(0xFFF4F5F7);
+        label.setAllCaps(true);
+        label.setTextSize(12);
+        int pad = (int) (10 * getResources().getDisplayMetrics().density);
+        label.setPadding(0, pad, 0, pad / 2);
+        return label;
+    }
+
+    private android.widget.LinearLayout swatchRow(int[] swatches, boolean background) {
+        android.widget.LinearLayout row = new android.widget.LinearLayout(requireContext());
+        row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        int size = (int) (34 * getResources().getDisplayMetrics().density);
+        int gap = (int) (6 * getResources().getDisplayMetrics().density);
+        for (int color : swatches) {
+            android.view.View swatch = new android.view.View(requireContext());
+            android.widget.LinearLayout.LayoutParams params = new android.widget.LinearLayout.LayoutParams(size, size);
+            params.rightMargin = gap;
+            params.bottomMargin = gap;
+            swatch.setLayoutParams(params);
+            android.graphics.drawable.GradientDrawable tile = new android.graphics.drawable.GradientDrawable();
+            tile.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+            tile.setCornerRadius(size / 3f);
+            tile.setColor(color);
+            tile.setStroke(2, color == git.artdeell.mojo.orbit.ui.BentoTheme.DEFAULT_BACKGROUND || color == 0xFF000000 ? 0xFF5A5C66 : 0xFF333333);
+            swatch.setBackground(tile);
+            swatch.setContentDescription(String.format("#%08X", color));
+            swatch.setOnClickListener(v -> applySwatch(color, background));
+            row.addView(swatch);
+        }
+        return row;
+    }
+
+    private void applySwatch(int color, boolean background) {
+        if (background) git.artdeell.mojo.orbit.ui.BentoTheme.saveColors(color, git.artdeell.mojo.orbit.ui.BentoTheme.outlineColor());
+        else git.artdeell.mojo.orbit.ui.BentoTheme.saveColors(git.artdeell.mojo.orbit.ui.BentoTheme.backgroundColor(), color);
+        applyLauncherColours();
+    }
+
+    private void applyLauncherColours() {
+        if (!isAdded() || getActivity() == null) return;
+        android.view.View content = getActivity().findViewById(android.R.id.content);
+        if (content != null) git.artdeell.mojo.orbit.ui.BentoTheme.apply(content);
     }
 
     private void updateVisibility(){

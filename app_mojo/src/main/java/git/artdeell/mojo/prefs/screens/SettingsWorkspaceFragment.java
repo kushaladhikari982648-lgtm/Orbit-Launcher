@@ -48,7 +48,8 @@ public class SettingsWorkspaceFragment extends Fragment implements PreferenceFra
     }
 
     private void applyPanelOpacity(View view) {
-        if ("orbit_panel".equals(view.getTag()) && view.getBackground() != null) {
+        Object tag = view.getTag();
+        if (tag instanceof String && ("orbit_panel".equals(tag) || ((String) tag).startsWith("bento_")) && view.getBackground() != null) {
             int percent = Math.max(15, Math.min(100, LauncherPreferences.DEFAULT_PREF.getInt("launcher_panel_opacity", 80)));
             if (!LauncherPreferences.DEFAULT_PREF.getBoolean("launcher_transparency_enabled", true)) percent = 100;
             view.getBackground().mutate().setAlpha(Math.round(percent * 255f / 100f));

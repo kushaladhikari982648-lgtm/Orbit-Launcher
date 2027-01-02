@@ -8,20 +8,15 @@ A = '{http://schemas.android.com/apk/res/android}'
 
 
 class ChristmasThemeTest(unittest.TestCase):
-    def test_toggle_and_touch_through_snow_on_both_layouts(self):
+    def test_toggle_and_touch_through_snow_on_the_launcher(self):
         prefs = ET.parse(MAIN / 'res/xml/pref_main.xml')
         toggle = next(x for x in prefs.iter() if x.get(A + 'key') == 'christmas_theme')
         self.assertEqual(toggle.get(A + 'defaultValue'), 'true')
-        for variant in ('layout', 'layout-land'):
-            tree = ET.parse(MAIN / 'res' / variant / 'activity_mojo_ui.xml')
-            snow = next(x for x in tree.iter() if x.get(A + 'id') == '@+id/christmas_snow')
-            self.assertEqual(snow.get(A + 'clickable'), 'false')
-            self.assertEqual(snow.get(A + 'focusable'), 'false')
-            menu = ET.parse(MAIN / 'res' / variant / 'fragment_launcher.xml')
-            # The landscape mockup dashboard is intentionally greeting-free;
-            # the portrait dashboard keeps the seasonal greeting.
-            if variant == 'layout':
-                self.assertTrue(any(x.get(A + 'id') == '@+id/christmas_greeting' for x in menu.iter()))
+        tree = ET.parse(MAIN / 'res' / 'layout-land' / 'activity_mojo_ui.xml')
+        snow = next(x for x in tree.iter() if x.get(A + 'id') == '@+id/christmas_snow')
+        self.assertEqual(snow.get(A + 'clickable'), 'false')
+        self.assertEqual(snow.get(A + 'focusable'), 'false')
+        self.assertFalse((MAIN / 'res' / 'layout' / 'fragment_launcher.xml').exists())
         activity = (MAIN / 'java/git/artdeell/mojo/LauncherActivity.java').read_text()
         for token in ('registerOnSharedPreferenceChangeListener(mChristmasPreferenceListener)',
                       'unregisterOnSharedPreferenceChangeListener(mChristmasPreferenceListener)',

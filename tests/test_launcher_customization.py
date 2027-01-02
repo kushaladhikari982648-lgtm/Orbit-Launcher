@@ -14,9 +14,8 @@ class LauncherCustomizationTest(unittest.TestCase):
         source = (MAIN / 'java/git/artdeell/mojo/LauncherActivity.java').read_text()
         self.assertIn('public boolean setFullscreen()', source)
         self.assertIn('return true;', source[source.index('public boolean setFullscreen()'):])
-        for layout in ('layout/activity_mojo_ui.xml', 'layout-land/activity_mojo_ui.xml'):
-            ids = [node.get(ANDROID_ID) for node in ET.parse(MAIN / 'res' / layout).iter()]
-            self.assertIn('@+id/custom_launcher_buttons', ids)
+        ids = [node.get(ANDROID_ID) for node in ET.parse(MAIN / 'res' / 'layout-land/activity_mojo_ui.xml').iter()]
+        self.assertIn('@+id/custom_launcher_buttons', ids)
 
     def test_launcher_tab_opens_a_real_editor(self):
         settings = (MAIN / 'java/git/artdeell/mojo/prefs/screens/SettingsWorkspaceFragment.java').read_text()
@@ -32,6 +31,37 @@ class LauncherCustomizationTest(unittest.TestCase):
         container = (MAIN / 'java/git/artdeell/mojo/launcher/LauncherCustomButtonContainer.java').read_text()
         self.assertIn('DragTouchListener', container)
         self.assertIn('performCustomAction', (MAIN / 'java/git/artdeell/mojo/fragments/MainMenuFragment.java').read_text())
+
+    def test_launcher_colour_and_black_bento_palette(self):
+        theme = (MAIN / 'java/git/artdeell/mojo/orbit/ui/BentoTheme.java').read_text()
+        self.assertIn('"launcher_background_color"', theme)
+        self.assertIn('"launcher_outline_color"', theme)
+        self.assertIn('DEFAULT_BACKGROUND = 0xCC141519', theme)
+        self.assertIn('bento_squircle_select', theme)
+        prefs = ET.parse(MAIN / 'res/xml/pref_launcher.xml')
+        keys = [n.get('{http://schemas.android.com/apk/res/android}key') for n in prefs.iter()]
+        self.assertIn('launcher_colour', keys)
+        screen = (MAIN / 'java/git/artdeell/mojo/prefs/screens/LauncherPreferenceFragment.java').read_text()
+        self.assertIn('showLauncherColourDialog', screen)
+        self.assertIn('BentoTheme.saveColors(color', screen)
+        self.assertIn('BentoTheme.resetColors()', screen)
+        self.assertIn('getActivity().recreate()', screen)
+        shell = ET.parse(MAIN / 'res/layout-land/activity_mojo_ui.xml')
+        shell_tags = [n.get('{http://schemas.android.com/apk/res/android}tag') for n in shell.iter()]
+        self.assertIn('bento_squircle_select', shell_tags)
+        self.assertIn('bento_chip', shell_tags)
+        dashboard = ET.parse(MAIN / 'res/layout-land/fragment_launcher.xml')
+        dash_tags = [n.get('{http://schemas.android.com/apk/res/android}tag') for n in dashboard.iter()]
+        self.assertIn('bento_tile_press', dash_tags)
+        self.assertIn('bento_dock', dash_tags)
+        downloads = ET.parse(MAIN / 'res/layout/fragment_mods_download.xml')
+        grid = next(n for n in downloads.iter()
+                    if n.get('{http://schemas.android.com/apk/res/android}id') == '@+id/mods_results')
+        self.assertEqual(grid.tag, 'GridView')
+        self.assertEqual(grid.get('{http://schemas.android.com/apk/res/android}numColumns'), '2')
+        colors = (MAIN / 'res/values/colors.xml').read_text()
+        self.assertIn('<color name="background_app">#000000</color>', colors)
+        self.assertFalse((MAIN / 'res' / 'layout/fragment_launcher.xml').exists())
 
     def test_transparency_is_configurable(self):
         preferences = ET.parse(MAIN / 'res/xml/pref_launcher.xml')
@@ -101,7 +131,7 @@ class LauncherCustomizationTest(unittest.TestCase):
         version_row = ET.parse(MAIN / 'res/layout/item_version_profile_layout.xml').getroot()
         self.assertEqual(version_row.get(android + 'maxLines'), '1')
         self.assertEqual(version_row.get(android + 'ellipsize'), 'end')
-        dashboard = ET.parse(MAIN / 'res/layout/fragment_launcher.xml')
+        dashboard = ET.parse(MAIN / 'res/layout-land/fragment_launcher.xml')
         spinner = next(node for node in dashboard.iter()
                        if node.get(android + 'id') == '@+id/mc_version_spinner')
         self.assertEqual(spinner.get(android + 'maxLines'), '1')

@@ -8,13 +8,13 @@
             android:orientation="vertical" android:padding="6dp">
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-medium" android:text="@string/mods_title" android:textColor="#F4F5F7" android:textSize="14sp" android:padding="6dp" />
-            <Button android:id="@+id/download_mods" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="40dp" android:drawableStart="@drawable/orbit_modern_mods" android:text="@string/downloads_mods" />
-            <Button android:id="@+id/installed_mods_button" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="40dp" android:text="@string/installed_content_title" />
-            <Button android:id="@+id/download_modpacks" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="40dp" android:text="@string/downloads_modpacks" />
-            <Button android:id="@+id/download_resources" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="40dp" android:text="@string/downloads_resourcepacks" />
-            <Button android:id="@+id/download_shaders" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="40dp" android:text="@string/downloads_shaders" />
-            <Button android:id="@+id/curseforge_website" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/manual_curseforge_site" />
-            <Button android:id="@+id/import_downloaded_file" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/manual_import_file" />
+            <Button android:id="@+id/download_mods" android:tag="bento_nav" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="40dp" android:drawableStart="@drawable/orbit_modern_mods" android:text="@string/downloads_mods" />
+            <Button android:id="@+id/installed_mods_button" android:tag="bento_nav" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="40dp" android:text="@string/installed_content_title" />
+            <Button android:id="@+id/download_modpacks" android:tag="bento_nav" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="40dp" android:text="@string/downloads_modpacks" />
+            <Button android:id="@+id/download_resources" android:tag="bento_nav" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="40dp" android:text="@string/downloads_resourcepacks" />
+            <Button android:id="@+id/download_shaders" android:tag="bento_nav" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="40dp" android:text="@string/downloads_shaders" />
+            <Button android:id="@+id/curseforge_website" android:tag="bento_nav" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/manual_curseforge_site" />
+            <Button android:id="@+id/import_downloaded_file" android:tag="bento_nav" style="@style/OrbitModernNav" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/manual_import_file" />
         </LinearLayout>
     </ScrollView>
     <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
@@ -22,29 +22,31 @@
         android:background="@drawable/launcher_workspace_card" android:padding="10dp">
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
             android:fontFamily="sans-serif" android:text="@string/mods_compatibility" android:textColor="#B8BEC8" android:textSize="11sp" />
-        <TextView android:id="@+id/download_profile_summary" android:layout_width="match_parent" android:layout_height="wrap_content"
+        <TextView android:id="@+id/download_profile_summary" android:tag="bento_row" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:background="@drawable/orbit_modern_stat" android:textColor="#F4F5F7" android:padding="8dp" android:layout_marginVertical="6dp" />
         <Spinner android:id="@+id/download_type" android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:visibility="gone" android:contentDescription="@string/download_type_label" />
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-            <Spinner android:id="@+id/download_source" android:layout_width="0dp" android:layout_weight="1" android:layout_height="44dp" android:background="@drawable/orbit_glass_chip" android:paddingHorizontal="10dp" android:contentDescription="@string/download_source" />
-            <Button android:id="@+id/curseforge_key" style="@style/OrbitModernNav" android:layout_width="wrap_content" android:layout_height="40dp" android:text="@string/curseforge_key_title" />
+            <Spinner android:id="@+id/download_source" android:tag="bento_chip" android:layout_width="0dp" android:layout_weight="1" android:layout_height="44dp" android:background="@drawable/orbit_glass_chip" android:paddingHorizontal="10dp" android:contentDescription="@string/download_source" />
+            <Button android:id="@+id/curseforge_key" android:tag="bento_nav" style="@style/OrbitModernNav" android:layout_width="wrap_content" android:layout_height="40dp" android:text="@string/curseforge_key_title" />
         </LinearLayout>
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-            <EditText android:id="@+id/mods_query" android:layout_width="0dp" android:layout_weight="1"
+            <EditText android:id="@+id/mods_query" android:tag="bento_input" android:layout_width="0dp" android:layout_weight="1"
                 android:layout_height="48dp" android:singleLine="true" android:inputType="text"
                 android:imeOptions="actionSearch" android:fontFamily="sans-serif" android:background="@drawable/orbit_search_field" android:textColor="#F4F5F7" android:textColorHint="#8FA3C4" android:paddingStart="16dp" android:paddingEnd="10dp" android:layout_marginEnd="6dp" android:hint="@string/mods_search_hint" />
-            <EditText android:id="@+id/download_game_version" android:layout_width="100dp" android:layout_height="48dp"
+            <EditText android:id="@+id/download_game_version" android:tag="bento_input" android:layout_width="100dp" android:layout_height="48dp"
                 android:singleLine="true" android:inputType="text" android:imeOptions="actionSearch" android:fontFamily="sans-serif" android:background="@drawable/orbit_search_field" android:textColor="#F4F5F7" android:textColorHint="#8FA3C4" android:paddingStart="14dp" android:paddingEnd="10dp" android:layout_marginEnd="6dp" android:hint="@string/download_version_hint" />
             <Button android:id="@+id/mods_search" style="@style/OrbitModernPrimary" android:layout_width="wrap_content" android:layout_height="48dp" android:text="@string/mods_search" />
         </LinearLayout>
         <TextView android:id="@+id/mods_status" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:textColor="#B8BEC8" android:padding="4dp" />
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-            <Button android:id="@+id/download_previous" style="@style/OrbitModernNav" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:enabled="false" android:text="@string/download_previous" />
-            <Button android:id="@+id/download_next" style="@style/OrbitModernNav" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:enabled="false" android:text="@string/download_next" />
+            <Button android:id="@+id/download_previous" android:tag="bento_nav" style="@style/OrbitModernNav" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:enabled="false" android:text="@string/download_previous" />
+            <Button android:id="@+id/download_next" android:tag="bento_nav" style="@style/OrbitModernNav" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:enabled="false" android:text="@string/download_next" />
         </LinearLayout>
-        <ListView android:id="@+id/mods_results" android:layout_width="match_parent" android:layout_height="0dp"
-            android:layout_weight="1" android:divider="@android:color/transparent" android:dividerHeight="6dp" />
+        <GridView android:id="@+id/mods_results" android:layout_width="match_parent" android:layout_height="0dp"
+            android:layout_weight="1" android:numColumns="2" android:horizontalSpacing="8dp"
+            android:verticalSpacing="8dp" android:stretchMode="columnWidth"
+            android:divider="@android:color/transparent" android:dividerHeight="8dp" android:listSelector="@android:color/transparent" />
     </LinearLayout>
 </LinearLayout>

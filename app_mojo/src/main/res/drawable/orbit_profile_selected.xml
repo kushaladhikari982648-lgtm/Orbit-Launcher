@@ -2,6 +2,6 @@
 <!-- Bento tile with the accent border for the selected profile row. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <corners android:radius="18dp" />
-    <solid android:color="#E62A3153" />
+    <solid android:color="#E62A2B31" />
     <stroke android:width="2dp" android:color="#FF38E1FF" />
 </shape>

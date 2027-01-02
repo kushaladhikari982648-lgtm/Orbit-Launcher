@@ -10,11 +10,13 @@ ANDROID_ID = '{http://schemas.android.com/apk/res/android}id'
 
 class LauncherWorkspaceTest(unittest.TestCase):
     def test_all_main_menu_controls_exist_once_and_are_bound(self):
-        for layout in ('layout/activity_mojo_ui.xml', 'layout-land/activity_mojo_ui.xml'):
-            ids = [e.get(ANDROID_ID, '').removeprefix('@+id/') for e in ET.parse(RES / layout).iter()]
-            self.assertIn('launcher_background_video', ids)
+        self.assertFalse((RES / 'layout/activity_mojo_ui.xml').exists())
+        self.assertFalse((RES / 'layout/fragment_launcher.xml').exists())
+        ids = [e.get(ANDROID_ID, '').removeprefix('@+id/') for e in ET.parse(RES / 'layout-land/activity_mojo_ui.xml').iter()]
+        self.assertIn('launcher_background_video', ids)
         fragment = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/fragments/MainMenuFragment.java').read_text()
-        for layout_path in (RES / 'layout/fragment_launcher.xml', RES / 'layout-land/fragment_launcher.xml'):
+        layout_path = RES / 'layout-land/fragment_launcher.xml'
+        if True:
             ids = [element.get(ANDROID_ID, '').removeprefix('@+id/') for element in ET.parse(layout_path).iter()]
             for name in ('news_button', 'social_media_button', 'custom_control_button',
                      'install_jar_button', 'share_logs_button', 'open_files_button',
@@ -209,9 +211,8 @@ class LauncherWorkspaceTest(unittest.TestCase):
         self.assertNotIn('PREF_LOW_END_MODE || address', loader)
 
     def test_video_background_and_refresh_controls(self):
-        for layout in ('layout/fragment_launcher.xml', 'layout-land/fragment_launcher.xml'):
-            ids = [e.get(ANDROID_ID, '').removeprefix('@+id/') for e in ET.parse(RES / layout).iter()]
-            self.assertIn('background_video_button', ids)
+        ids = [e.get(ANDROID_ID, '').removeprefix('@+id/') for e in ET.parse(RES / 'layout-land/fragment_launcher.xml').iter()]
+        self.assertIn('background_video_button', ids)
         fragment = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/fragments/MainMenuFragment.java').read_text()
         activity = (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/LauncherActivity.java').read_text()
         self.assertIn('takePersistableUriPermission', fragment)

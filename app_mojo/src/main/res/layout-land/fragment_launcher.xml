@@ -10,7 +10,7 @@
     android:background="@android:color/transparent">
 
     <!-- Tools overlay (mockup 06) -->
-    <LinearLayout android:id="@+id/tools_panel"
+    <LinearLayout android:id="@+id/tools_panel" android:tag="orbit_panel"
         android:layout_width="match_parent" android:layout_height="match_parent"
         android:layout_margin="26dp" android:orientation="vertical"
         android:background="@drawable/orbit_glass_panel"
@@ -26,7 +26,7 @@
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:text="@string/orbit_tools_subtitle" android:textColor="#AFC6E8" android:textSize="11sp" />
             </LinearLayout>
-            <ImageButton android:id="@+id/tools_close_button"
+            <ImageButton android:id="@+id/tools_close_button" android:tag="bento_squircle"
                 android:layout_width="38dp" android:layout_height="38dp"
                 android:background="@drawable/orbit_glass_circle" android:src="@drawable/orbit_ic_close"
                 android:padding="10dp" android:contentDescription="@android:string/cancel" />
@@ -34,19 +34,19 @@
 
         <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
             android:orientation="horizontal" android:layout_marginTop="14dp">
-            <Button android:id="@+id/custom_control_button" style="@style/OrbitToolTile"
+            <Button android:id="@+id/custom_control_button" style="@style/OrbitToolTile" android:tag="bento_tile_press"
                 android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
                 android:layout_marginEnd="6dp" android:drawableTop="@drawable/orbit_tool_gamepad"
                 android:text="@string/mcl_option_customcontrol" />
-            <Button android:id="@+id/open_files_button" style="@style/OrbitToolTile"
+            <Button android:id="@+id/open_files_button" style="@style/OrbitToolTile" android:tag="bento_tile_press"
                 android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
                 android:layout_marginStart="6dp" android:layout_marginEnd="6dp" android:drawableTop="@drawable/orbit_tool_folder"
                 android:text="@string/mcl_button_open_directory" />
-            <Button android:id="@+id/install_jar_button" style="@style/OrbitToolTile"
+            <Button android:id="@+id/install_jar_button" style="@style/OrbitToolTile" android:tag="bento_tile_press"
                 android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
                 android:layout_marginStart="6dp" android:layout_marginEnd="6dp" android:drawableTop="@drawable/orbit_tool_java_run"
                 android:text="@string/main_install_jar_file" />
-            <Button android:id="@+id/share_logs_button" style="@style/OrbitToolTile"
+            <Button android:id="@+id/share_logs_button" style="@style/OrbitToolTile" android:tag="bento_tile_press"
                 android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
                 android:layout_marginStart="6dp" android:drawableTop="@drawable/orbit_tool_sharelog"
                 android:text="@string/main_share_logs" />
@@ -54,19 +54,19 @@
 
         <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
             android:orientation="horizontal" android:layout_marginTop="12dp">
-            <Button android:id="@+id/background_video_button" style="@style/OrbitToolTile"
+            <Button android:id="@+id/background_video_button" style="@style/OrbitToolTile" android:tag="bento_tile_press"
                 android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
                 android:layout_marginEnd="6dp" android:drawableTop="@drawable/orbit_tool_image"
                 android:text="@string/launcher_video_background" />
-            <Button android:id="@+id/news_button" style="@style/OrbitToolTile"
+            <Button android:id="@+id/news_button" style="@style/OrbitToolTile" android:tag="bento_tile_press"
                 android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
                 android:layout_marginStart="6dp" android:layout_marginEnd="6dp" android:drawableTop="@drawable/orbit_tool_book"
                 android:text="@string/mcl_tab_wiki" />
-            <Button android:id="@+id/runtime_manager_button" style="@style/OrbitToolTile"
+            <Button android:id="@+id/runtime_manager_button" style="@style/OrbitToolTile" android:tag="bento_tile_press"
                 android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
                 android:layout_marginStart="6dp" android:layout_marginEnd="6dp" android:drawableTop="@drawable/ic_px_runtime_mgr"
                 android:text="@string/orbit_runtime_manager" />
-            <Button android:id="@+id/java_installer_button" style="@style/OrbitToolTile"
+            <Button android:id="@+id/java_installer_button" style="@style/OrbitToolTile" android:tag="bento_tile_press"
                 android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
                 android:layout_marginStart="6dp" android:drawableTop="@drawable/ic_px_java"
                 android:text="@string/orbit_java_installer" />
@@ -80,20 +80,20 @@
 
         <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:orientation="horizontal" android:gravity="center">
-            <TextView android:id="@+id/renderer_summary"
+            <TextView android:id="@+id/renderer_summary" android:tag="bento_chip"
                 android:layout_width="wrap_content" android:layout_height="36dp"
                 android:background="@drawable/orbit_glass_chip" android:gravity="center"
                 android:paddingHorizontal="14dp" android:textSize="11sp" android:textColor="#F4F5F7"
                 android:fontFamily="sans-serif-medium" android:ellipsize="end" android:singleLine="true"
                 android:maxWidth="180dp" />
-            <TextView android:id="@+id/memory_summary"
+            <TextView android:id="@+id/memory_summary" android:tag="bento_chip"
                 android:layout_width="wrap_content" android:layout_height="36dp"
                 android:layout_marginStart="10dp"
                 android:background="@drawable/orbit_glass_chip" android:gravity="center"
                 android:paddingHorizontal="14dp" android:textSize="11sp" android:textColor="#F4F5F7"
                 android:fontFamily="sans-serif-medium" android:ellipsize="end" android:singleLine="true"
                 android:maxWidth="180dp" />
-            <TextView android:id="@+id/orbit_loader_summary"
+            <TextView android:id="@+id/orbit_loader_summary" android:tag="bento_chip"
                 android:layout_width="wrap_content" android:layout_height="36dp"
                 android:layout_marginStart="10dp"
                 android:background="@drawable/orbit_glass_chip" android:gravity="center"
@@ -104,9 +104,9 @@
 
         <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_marginTop="12dp" android:orientation="horizontal" android:gravity="center_vertical"
-            android:background="@drawable/orbit_dock_bg" android:padding="10dp" android:elevation="8dp">
+            android:tag="bento_dock" android:background="@drawable/orbit_dock_bg" android:padding="10dp" android:elevation="8dp">
 
-            <LinearLayout android:id="@+id/orbit_account_chip"
+            <LinearLayout android:id="@+id/orbit_account_chip" android:tag="bento_chip"
                 android:layout_width="wrap_content" android:layout_height="56dp" android:minWidth="150dp"
                 android:orientation="horizontal" android:gravity="center_vertical"
                 android:background="@drawable/orbit_glass_chip" android:paddingHorizontal="12dp"
@@ -136,13 +136,13 @@
                 android:text="" android:gravity="center" android:minWidth="78dp" android:minHeight="78dp"
                 android:contentDescription="@string/main_play" />
 
-            <ImageButton android:id="@+id/orbit_settings_chip"
+            <ImageButton android:id="@+id/orbit_settings_chip" android:tag="bento_squircle"
                 android:layout_width="54dp" android:layout_height="54dp" android:layout_marginStart="12dp"
                 android:background="@drawable/orbit_glass_chip" android:src="@drawable/ic_sharp_settings_24"
                 android:padding="15dp" android:tint="#F4F5F7" android:scaleType="fitCenter"
                 android:contentDescription="@string/launcher_settings" />
 
-            <ImageButton android:id="@+id/orbit_search_chip"
+            <ImageButton android:id="@+id/orbit_search_chip" android:tag="bento_squircle"
                 android:layout_width="54dp" android:layout_height="54dp" android:layout_marginStart="12dp"
                 android:layout_marginEnd="2dp"
                 android:background="@drawable/orbit_glass_chip" android:src="@drawable/orbit_ic_search"
@@ -154,6 +154,7 @@
     <!-- Attached but invisible views kept for profile popups / custom buttons -->
     <com.kdt.mcgui.mcVersionSpinner android:id="@+id/mc_version_spinner"
         android:layout_width="1dp" android:layout_height="1dp"
+        android:maxLines="1" android:ellipsize="end"
         android:layout_gravity="bottom|center_horizontal" android:layout_marginBottom="150dp"
         android:alpha="0" android:background="@android:color/transparent"
         android:importantForAccessibility="no"

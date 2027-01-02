@@ -144,11 +144,6 @@
     <string name="mobileglues_download">Get MobileGlues plugin</string>
     <string name="mobileglues_download_summary">Opens the official release page. Install the APK, then choose it as the renderer. Native plugins run with launcher permissions; use trusted sources only.</string>
     <string name="mjdl_json_missing_version">Minecraft metadata for “%1$s” is missing. Orbit tried to refresh the official version list. Check your connection and try again. If this is a modded or custom version, check its installation in the launcher. Back up your worlds before changing it; do not uninstall the app.</string>
-    <string name="auto_performance_title">Automatic performance setup</string>
-    <string name="auto_performance_summary">Review a conservative memory, resolution and renderer recommendation for the selected profile.</string>
-    <string name="auto_performance_no_profile">Select a profile before applying performance settings.</string>
-    <string name="auto_performance_preview">Profile: %1$s\nMaximum Java heap: %2$d MB\nResolution: %3$d%%\nRenderer: %4$s\nJVM arguments: runtime defaults (no experimental flags)\n\nOn 64-bit devices this also enables big-core CPU scheduling, and on Android 6+ the high-refresh-rate request for the game window; Android and the device decide whether to honor it.\n\nThis replaces this profile’s renderer and JVM arguments and the global heap, resolution, JVM arguments, CPU scheduling, refresh request and low-end mode. It does not modify worlds or mods. Performance and renderer compatibility vary by device; this is a starting point, not a guarantee.</string>
-    <string name="auto_performance_done">Performance settings applied. Restart the game for changes to take effect.</string>
     <string name="skin_title">Minecraft skin</string>
     <string name="skin_summary">Choose a PNG or copy a player’s skin. Microsoft accounts upload it to Mojang; offline accounts apply it in-game through the launcher, with no mod needed.</string>
     <string name="skin_signin_required">Select an account before choosing a skin.</string>
@@ -231,6 +226,11 @@
     <string name="launcher_layout_full">You can place up to 24 buttons.</string>
     <string name="launcher_button_label">Button label</string>
     <string name="launcher_button_remove">Remove</string>
+    <string name="launcher_colour_title">Launcher colour</string>
+    <string name="launcher_colour_summary">Change the background and outline colours of the launcher interface.</string>
+    <string name="launcher_colour_background">Background colour</string>
+    <string name="launcher_colour_outline">Outline colour</string>
+    <string name="launcher_colour_reset">Reset colours</string>
     <string name="launcher_transparency_title">Panel transparency</string>
     <string name="launcher_transparency_summary">Allow dashboard and settings panels to show the wallpaper through them.</string>
     <string name="launcher_opacity_value">Panel opacity: %1$d%%</string>

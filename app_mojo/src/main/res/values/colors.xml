@@ -5,10 +5,10 @@
 
     <color name="minebutton_color">#91dffb</color>
     <color name="minebutton_secondary">#2a2a2a</color>
-    <color name="background_app">#17122B</color>
+    <color name="background_app">#000000</color>
     <color name="divider">@color/background_overlay</color>
     <color name="background_overlay">#464646</color>
-    <color name="background_status_bar">#241D42</color>
+    <color name="background_status_bar">#000000</color>
     <color name="background_bottom_bar">#232323</color>
     <color name="icon_outline_color">#FFFFFF</color>
 

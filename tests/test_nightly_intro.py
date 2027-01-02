@@ -26,6 +26,9 @@ class NightlyIntroTest(unittest.TestCase):
         self.assertIn('setBlockNetworkLoads(true)', activity)
         self.assertIn('onBackPressed()', activity)
         self.assertIn('orbit_intro_complete', activity)
+        self.assertIn('FLAG_FULLSCREEN', activity)
+        self.assertIn("animate().alpha(0f).setDuration(650)", activity)
+        self.assertIn('overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)', activity)
         self.assertIn('screenOrientation="landscape"', (base / 'AndroidManifest.xml').read_text())
         self.assertIn('orbit_intro_complete', (ROOT / 'app_mojo/src/main/java/git/artdeell/mojo/TestStorageActivity.java').read_text())
 

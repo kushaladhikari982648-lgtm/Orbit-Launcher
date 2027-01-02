@@ -10,7 +10,7 @@ ANDROID_ID = '{http://schemas.android.com/apk/res/android}id'
 class LauncherBackgroundLayoutTest(unittest.TestCase):
     def test_all_layout_variants_have_wallpaper_views(self):
         layouts = sorted(RES.glob('layout*/activity_mojo_ui.xml'))
-        self.assertGreaterEqual(len(layouts), 2)
+        self.assertEqual(len(layouts), 1)
         for layout in layouts:
             with self.subTest(layout=layout):
                 views = {view.get(ANDROID_ID): view.tag for view in ET.parse(layout).iter()}

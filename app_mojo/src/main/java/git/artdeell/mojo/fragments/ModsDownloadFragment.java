@@ -126,6 +126,7 @@ public class ModsDownloadFragment extends Fragment {
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        git.artdeell.mojo.orbit.ui.BentoTheme.apply(view);
         EditText query = view.findViewById(R.id.mods_query);
         Spinner sources = view.findViewById(R.id.download_source);
         ArrayAdapter<String> sourceAdapter = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_item, new String[]{"Modrinth", "CurseForge"});
