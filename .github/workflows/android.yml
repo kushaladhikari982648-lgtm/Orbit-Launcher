@@ -58,6 +58,19 @@ jobs:
           gh api repos/kushaladhikari982648-lgtm/RustGL/actions/artifacts/17733124373/zip > app_mojo/build/orbit-renderers/rustgl-native.zip
       - name: Fetch pinned built-in renderer libraries
         run: python3 scripts/fetch-builtin-renderers.py --rustgl-artifact app_mojo/build/orbit-renderers/rustgl-native.zip
+      - name: Check the CurseForge API key
+        run: |
+          set -euo pipefail
+          if [[ -z "${CURSEFORGE_API_KEY:-}" ]] || [[ "$CURSEFORGE_API_KEY" == DUMMY ]]; then
+            echo '::notice title=CurseForge API key::No key is configured; CurseForge browsing falls back to the website link.'
+            exit 0
+          fi
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 -H "x-api-key: $CURSEFORGE_API_KEY" https://api.curseforge.com/v1/games || true)
+          if [[ "$code" == 200 ]]; then
+            echo '::notice title=CurseForge API key::The configured key is valid; automatic CurseForge browsing is baked into this APK.'
+          else
+            echo "::notice title=CurseForge API key::Key check returned HTTP $code; automatic CurseForge browsing may be unavailable."
+          fi
       - name: Inspect bundled renderer dependencies
         run: |
           set -euo pipefail

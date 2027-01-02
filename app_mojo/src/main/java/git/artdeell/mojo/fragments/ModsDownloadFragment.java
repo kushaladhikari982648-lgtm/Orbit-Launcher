@@ -218,7 +218,7 @@ public class ModsDownloadFragment extends Fragment {
         });
     }
 
-    private HttpURLConnection open(String address) throws IOException {
+    private HttpURLConnection prepare(String address) throws IOException {
         URL url = new URL(address);
         if (!"https".equals(url.getProtocol()) ||
                 !("api.modrinth.com".equals(url.getHost()) || "cdn.modrinth.com".equals(url.getHost()) || "api.curseforge.com".equals(url.getHost()) || "edge.forgecdn.net".equals(url.getHost()) || "media.forgecdn.net".equals(url.getHost()) || "mediafilez.forgecdn.net".equals(url.getHost())))
@@ -233,6 +233,11 @@ public class ModsDownloadFragment extends Fragment {
             if (key.isEmpty()) throw new IOException(getString(R.string.curseforge_key_required));
             connection.setRequestProperty("x-api-key", key);
         }
+        return connection;
+    }
+
+    private HttpURLConnection open(String address) throws IOException {
+        HttpURLConnection connection = prepare(address);
         if (connection.getResponseCode() != 200) {
             int code = connection.getResponseCode();
             connection.disconnect();
@@ -245,6 +250,23 @@ public class ModsDownloadFragment extends Fragment {
         HttpURLConnection connection = open(address);
         try (InputStreamReader reader = new InputStreamReader(connection.getInputStream(), "UTF-8")) {
             return Tools.GLOBAL_GSON.fromJson(reader, JsonElement.class);
+        } finally { connection.disconnect(); }
+    }
+
+    /** JSON POST for CurseForge batch lookups; sends the same x-api-key header as the search. */
+    private JsonElement postJson(String address, JsonObject payload) throws IOException {
+        HttpURLConnection connection = prepare(address);
+        try {
+            connection.setRequestMethod("POST");
+            connection.setDoOutput(true);
+            connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+            try (java.io.OutputStream out = connection.getOutputStream()) {
+                out.write(payload.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+            if (connection.getResponseCode() != 200) throw new IOException("HTTP " + connection.getResponseCode());
+            try (InputStreamReader reader = new InputStreamReader(connection.getInputStream(), "UTF-8")) {
+                return Tools.GLOBAL_GSON.fromJson(reader, JsonElement.class);
+            }
         } finally { connection.disconnect(); }
     }
 
@@ -374,6 +396,7 @@ public class ModsDownloadFragment extends Fragment {
                     if (download.isEmpty() || sha1 == null || !sha1.matches("[0-9a-fA-F]{40}") || !name.toLowerCase(Locale.ROOT).endsWith(type == 0 ? ".jar" : ".zip")) continue;
                     JsonObject f = new JsonObject(); f.addProperty("filename", name); f.addProperty("url", download);
                     JsonObject h = new JsonObject(); h.addProperty("sha1", sha1); f.add("hashes", h);
+                    if (item.has("dependencies") && item.get("dependencies").isJsonArray()) f.add("dependencies", item.getAsJsonArray("dependencies"));
                     choices.add(f); names.add(jsonString(item, "displayName", name));
                 }
                 Tools.runOnUiThread(() -> {
@@ -382,7 +405,7 @@ public class ModsDownloadFragment extends Fragment {
                     if (choices.isEmpty()) { status(view, getString(R.string.profile_no_match) + " (CurseForge files without an authorized download URL or checksum cannot be installed automatically.)"); return; }
                     status(view, "");
                     new AlertDialog.Builder(requireContext()).setTitle(R.string.mods_choose_version)
-                            .setItems(names.toArray(new String[0]), (dialog, which) -> confirmInstall(view, choices.get(which), type, getString(R.string.curseforge_dependencies_manual), profile))
+                            .setItems(names.toArray(new String[0]), (dialog, which) -> loadCurseDependenciesAndConfirm(view, choices.get(which), type, profile))
                             .setNegativeButton(android.R.string.cancel, null).show();
                 });
             } catch (Exception e) { status(view, getString(R.string.mods_error, e.getMessage())); }
@@ -494,6 +517,62 @@ public class ModsDownloadFragment extends Fragment {
                 confirmInstall(view, file, type, result, profile);
             });
         });
+    }
+
+    /** CurseForge required-dependency listing, resolved with the same API key as the search. */
+    private void loadCurseDependenciesAndConfirm(View view, JsonObject file, int type, ProfileCompatibility profile) {
+        if (!profile.sameProfile(ProfileCompatibility.resolve(Instances.loadSelectedInstance()))) { status(view, getString(R.string.profile_changed)); return; }
+        if (type != 0) { confirmInstall(view, file, type, "", profile); return; }
+        final int request = ++requestId;
+        status(view, getString(R.string.mods_loading_dependencies));
+        MojoApplication.sExecutorService.execute(() -> {
+            String summary;
+            try { summary = curseforgeDependencySummary(file, view.getResources()); }
+            catch (Exception e) { summary = view.getContext().getString(R.string.curseforge_dependencies_manual); }
+            final String result = summary;
+            Tools.runOnUiThread(() -> {
+                if (getView() != view || request != requestId) return;
+                ((TextView) view.findViewById(R.id.mods_status)).setText("");
+                confirmInstall(view, file, type, result, profile);
+            });
+        });
+    }
+
+    private String curseforgeDependencySummary(JsonObject file, android.content.res.Resources resources) throws IOException {
+        JsonArray dependencies = file.has("dependencies") && file.get("dependencies").isJsonArray() ? file.getAsJsonArray("dependencies") : new JsonArray();
+        if (dependencies.size() == 0) return resources.getString(R.string.mods_dependencies_none);
+        JsonArray modIds = new JsonArray();
+        for (JsonElement entry : dependencies) {
+            if (modIds.size() >= 40) break;
+            if (!entry.isJsonObject()) continue;
+            JsonObject dep = entry.getAsJsonObject();
+            if (dep.has("modId") && !dep.get("modId").isJsonNull()) modIds.add(dep.get("modId").getAsString());
+        }
+        Map<String, String> titles = new HashMap<>();
+        if (modIds.size() > 0) {
+            JsonObject payload = new JsonObject(); payload.add("modIds", modIds);
+            JsonObject response = postJson("https://api.curseforge.com/v1/mods", payload).getAsJsonObject();
+            for (JsonElement entry : response.getAsJsonArray("data")) {
+                JsonObject mod = entry.getAsJsonObject();
+                String id = mod.get("id").getAsString();
+                titles.put(id, jsonString(mod, "name", "Mod " + id));
+            }
+        }
+        StringBuilder result = new StringBuilder(resources.getString(R.string.mods_dependencies_heading));
+        int count = 0;
+        for (JsonElement entry : dependencies) {
+            if (count++ >= 40) { result.append("\n…"); break; }
+            if (!entry.isJsonObject()) continue;
+            JsonObject dep = entry.getAsJsonObject();
+            int relation = dep.has("relationType") && !dep.get("relationType").isJsonNull() ? dep.get("relationType").getAsInt() : 0;
+            String kind = relation == 3 ? "required" : relation == 2 ? "optional" : relation == 1 ? "embedded" : "unknown";
+            String modId = dep.has("modId") && !dep.get("modId").isJsonNull() ? dep.get("modId").getAsString() : null;
+            String name = modId == null ? "Unknown" : (titles.containsKey(modId) ? titles.get(modId) : "Mod " + modId);
+            if (name.length() > 120) name = name.substring(0, 120) + "…";
+            result.append("\n• ").append(kind).append(": ").append(name);
+        }
+        result.append("\n\n").append(resources.getString(R.string.mods_dependencies_manual));
+        return result.toString();
     }
 
     private String dependencySummary(JsonObject version, android.content.res.Resources resources) {

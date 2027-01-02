@@ -8,6 +8,20 @@ ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / 'app_mojo/src/main/java/git/artdeell/mojo'
 
 class ModpackTransferTests(unittest.TestCase):
+    def test_ci_checks_the_baked_curseforge_key(self):
+        workflow = (ROOT / '.github/workflows/android.yml').read_text()
+        self.assertIn('Check the CurseForge API key', workflow)
+        self.assertIn('https://api.curseforge.com/v1/games', workflow)
+        self.assertIn('x-api-key: $CURSEFORGE_API_KEY', workflow)
+        self.assertIn('automatic CurseForge browsing is baked into this APK', workflow)
+    def test_curseforge_dependencies_are_listed(self):
+        browser = (SRC / 'fragments/ModsDownloadFragment.java').read_text()
+        self.assertIn('loadCurseDependenciesAndConfirm', browser)
+        self.assertIn('curseforgeDependencySummary', browser)
+        self.assertIn('"modIds"', browser)
+        self.assertIn('relationType', browser)
+        self.assertIn('"required"', browser)
+        self.assertIn('R.string.mods_dependencies_manual', browser)
     def test_sources_and_safe_transfer_are_wired(self):
         browser = (SRC / 'fragments/ModsDownloadFragment.java').read_text()
         importer = (SRC / 'fragments/SearchModFragment.java').read_text()
