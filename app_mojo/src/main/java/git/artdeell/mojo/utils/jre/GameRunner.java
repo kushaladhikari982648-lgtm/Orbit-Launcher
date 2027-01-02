@@ -25,6 +25,7 @@ import git.artdeell.mojo.prefs.LauncherPreferences;
 import git.artdeell.mojo.game.renderer.GameRenderer;
 import git.artdeell.mojo.game.renderer.RenderSpec;
 import git.artdeell.mojo.game.renderer.plugins.FclRendererPlugin;
+import git.artdeell.mojo.skin.OfflineYggdrasilServer;
 import git.artdeell.mojo.utils.DateUtils;
 import git.artdeell.mojo.utils.FileUtils;
 import git.artdeell.mojo.utils.GpuUtils;
@@ -380,6 +381,8 @@ public class GameRunner {
     }
 
     private static boolean performAuthPing(Context context, Account account) {
+        // Local accounts are served by the built-in offline skin server; nothing to ping.
+        if (account.isLocal()) return true;
         String injectorUrl = account.authType.injectorUrl;
         if(injectorUrl == null) return true;
         Logger.appendToLog("Pinging authentication service...");
@@ -390,6 +393,34 @@ public class GameRunner {
     }
 
     private static void addAuthlibInjectorArgs(List<String> javaArgList, Account account) {
+        // Offline accounts: serve skins from the built-in local Yggdrasil server
+        // (the Zalith/HMCL approach), so no skin mod is needed. Only skinned
+        // accounts are injected to keep other launches exactly as before.
+        if (account.isLocal() && account.hasOfflineSkin()) {
+            try {
+                OfflineYggdrasilServer server = OfflineYggdrasilServer.get();
+                server.startIfNeeded();
+                server.clearCharacters();
+                for (Account saved : git.artdeell.mojo.authenticator.accounts.Accounts.load().accounts) {
+                    if (!saved.isLocal()) continue;
+                    if (saved.hasOfflineSkin()) {
+                        byte[] png = new byte[(int) saved.skinFile().length()];
+                        try (java.io.FileInputStream input = new java.io.FileInputStream(saved.skinFile())) {
+                            int read = 0, n;
+                            while ((n = input.read(png, read, png.length - read)) > 0) read += n;
+                        }
+                        server.register(saved.username, read == png.length ? png : null, saved.skinSlim);
+                    } else if (saved.username.equals(account.username)) {
+                        server.register(saved.username, new byte[0], false);
+                    }
+                }
+                if (server.characterCount() == 0) server.register(account.username, new byte[0], false);
+                javaArgList.add("-javaagent:"+Tools.DIR_DATA+"/authlib-injector/authlib-injector.jar="+server.url());
+            } catch (IOException e) {
+                Logger.appendToLog("Cannot start the offline skin server: " + e.getMessage());
+            }
+            return;
+        }
         String injectorUrl = account.authType.injectorUrl;
         if(injectorUrl == null) return;
         javaArgList.add("-javaagent:"+Tools.DIR_DATA+"/authlib-injector/authlib-injector.jar="+injectorUrl);

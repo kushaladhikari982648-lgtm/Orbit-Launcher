@@ -107,13 +107,27 @@ public class LauncherPreferenceFragment extends PreferenceFragmentCompat impleme
             return;
         }
         // Search and file import first, then the saved skin library; Ely.by
-        // accounts keep the web pointer as the last entry.
-        String[] options = account.authType == git.artdeell.mojo.authenticator.AuthType.ELY_BY
-                ? new String[]{getString(R.string.skin_search), getString(R.string.skin_file), getString(R.string.skin_library), getString(R.string.skin_ely_site)}
-                : new String[]{getString(R.string.skin_search), getString(R.string.skin_file), getString(R.string.skin_library)};
+        // accounts keep the web pointer, and local accounts with an offline
+        // skin get a removal entry at the end.
+        boolean canRemoveOffline = account.isLocal() && account.hasOfflineSkin();
+        java.util.List<String> options = new java.util.ArrayList<>();
+        options.add(getString(R.string.skin_search));
+        options.add(getString(R.string.skin_file));
+        options.add(getString(R.string.skin_library));
+        if (account.authType == git.artdeell.mojo.authenticator.AuthType.ELY_BY) options.add(getString(R.string.skin_ely_site));
+        if (canRemoveOffline) options.add(getString(R.string.skin_local_remove));
         new androidx.appcompat.app.AlertDialog.Builder(requireContext()).setTitle(R.string.skin_choices)
-                .setItems(options, (dialog, item) -> {
-                    if (account.authType == git.artdeell.mojo.authenticator.AuthType.ELY_BY && item == 3) {
+                .setItems(options.toArray(new String[0]), (dialog, item) -> {
+                    if (canRemoveOffline && item == options.size() - 1) {
+                        git.artdeell.mojo.MojoApplication.sExecutorService.execute(() -> {
+                            try {
+                                account.clearOfflineSkin();
+                                git.artdeell.mojo.Tools.runOnUiThread(() -> {
+                                    if (isAdded()) android.widget.Toast.makeText(requireContext(), R.string.skin_local_removed, android.widget.Toast.LENGTH_LONG).show();
+                                });
+                            } catch (Exception e) { skinError(e); }
+                        });
+                    } else if (account.authType == git.artdeell.mojo.authenticator.AuthType.ELY_BY && item == 3) {
                         new androidx.appcompat.app.AlertDialog.Builder(requireContext()).setMessage(R.string.skin_ely_info)
                                 .setNegativeButton(android.R.string.cancel, null)
                                 .setPositiveButton(android.R.string.ok, (d, w) -> git.artdeell.mojo.Tools.openURL(requireActivity(), "https://ely.by/skins/add"))
@@ -198,14 +212,8 @@ public class LauncherPreferenceFragment extends PreferenceFragmentCompat impleme
         preview.setMinimumWidth(density);
         preview.setMinimumHeight(density + (int) (20 * getResources().getDisplayMetrics().density));
         boolean microsoft = account.authType == git.artdeell.mojo.authenticator.AuthType.MICROSOFT && !account.isLocal();
-        git.artdeell.mojo.instances.Instance instance = git.artdeell.mojo.instances.Instances.loadSelectedInstance();
-        if (!microsoft && instance == null) {
-            android.widget.Toast.makeText(requireContext(), R.string.skin_no_profile, android.widget.Toast.LENGTH_LONG).show();
-            return;
-        }
-        java.io.File directory = instance == null ? null : instance.getGameDirectory();
         String message = microsoft ? getString(R.string.skin_confirm, account.username)
-                : getString(R.string.skin_local_confirm, account.username, instance.name);
+                : getString(R.string.skin_local_confirm, account.username);
         new androidx.appcompat.app.AlertDialog.Builder(requireContext()).setTitle(R.string.skin_title)
                 .setMessage(message).setView(preview)
                 .setNeutralButton(R.string.skin_library_save, (d, w) -> saveSkinToLibrary(skin))
@@ -217,18 +225,11 @@ public class LauncherPreferenceFragment extends PreferenceFragmentCompat impleme
                         android.widget.Toast.makeText(requireContext(), R.string.skin_account_changed, android.widget.Toast.LENGTH_LONG).show();
                         return;
                     }
-                    if (!microsoft) {
-                        git.artdeell.mojo.instances.Instance selected = git.artdeell.mojo.instances.Instances.loadSelectedInstance();
-                        if (selected == null || !directory.equals(selected.getGameDirectory())) {
-                            android.widget.Toast.makeText(requireContext(), R.string.skin_profile_changed, android.widget.Toast.LENGTH_LONG).show();
-                            return;
-                        }
-                    }
                     android.widget.Toast.makeText(requireContext(), R.string.skin_uploading, android.widget.Toast.LENGTH_SHORT).show();
                     git.artdeell.mojo.MojoApplication.sExecutorService.execute(() -> {
                         try {
                             if (microsoft) git.artdeell.mojo.skin.SkinService.upload(current.accessToken, skin);
-                            else git.artdeell.mojo.skin.SkinService.saveLocal(directory, current.username, skin);
+                            else current.saveOfflineSkin(skin.png, skin.slim);
                             git.artdeell.mojo.Tools.runOnUiThread(() -> {
                                 if (isAdded()) android.widget.Toast.makeText(requireContext(), microsoft ? R.string.skin_success : R.string.skin_local_success, android.widget.Toast.LENGTH_LONG).show();
                             });

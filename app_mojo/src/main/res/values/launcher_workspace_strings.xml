@@ -150,7 +150,7 @@
     <string name="auto_performance_preview">Profile: %1$s\nMaximum Java heap: %2$d MB\nResolution: %3$d%%\nRenderer: %4$s\nJVM arguments: runtime defaults (no experimental flags)\n\nOn 64-bit devices this also enables big-core CPU scheduling, and on Android 6+ the high-refresh-rate request for the game window; Android and the device decide whether to honor it.\n\nThis replaces this profile’s renderer and JVM arguments and the global heap, resolution, JVM arguments, CPU scheduling, refresh request and low-end mode. It does not modify worlds or mods. Performance and renderer compatibility vary by device; this is a starting point, not a guarantee.</string>
     <string name="auto_performance_done">Performance settings applied. Restart the game for changes to take effect.</string>
     <string name="skin_title">Minecraft skin</string>
-    <string name="skin_summary">Choose a PNG or copy a player’s skin. Offline and Ely.by local skins require a compatible mod.</string>
+    <string name="skin_summary">Choose a PNG or copy a player’s skin. Microsoft accounts upload it to Mojang; offline accounts apply it in-game through the launcher, with no mod needed.</string>
     <string name="skin_signin_required">Select an account before choosing a skin.</string>
     <string name="skin_choices">Choose a skin source</string>
     <string name="skin_search">Search player name</string>
@@ -166,11 +166,11 @@
     <string name="skin_success">Skin uploaded. Restart Minecraft; servers and cached skins may take time to update.</string>
     <string name="skin_ely_site">Change Ely.by account skin on the web</string>
     <string name="skin_ely_info">Ely.by account skins are managed on Ely.by. Their site supports uploading a PNG or a Minecraft player name. Visibility depends on clients and servers supporting Ely.by.</string>
-    <string name="skin_local_confirm">Save this skin for %1$s in profile %2$s? This replaces that player’s existing LocalSkin PNG. You must install a compatible CustomSkinLoader mod in this profile. LocalSkin is visible only on this device, in supported single-player and multiplayer games; other players will not see it. The mod may choose its own arm model and texture priority.</string>
-    <string name="skin_local_apply">Save local skin</string>
-    <string name="skin_local_success">Local skin saved. Install a compatible CustomSkinLoader mod for this profile, then restart or rejoin. Other players cannot see this local file.</string>
-    <string name="skin_no_profile">Select a game profile before saving a local skin.</string>
-    <string name="skin_profile_changed">The selected profile changed. Please choose the skin again.</string>
+    <string name="skin_local_confirm">Apply this skin offline for %1$s? The launcher serves it to the game directly: it appears in single-player and LAN worlds on this device with the chosen arm model. Players on remote servers will not see it.</string>
+    <string name="skin_local_apply">Apply skin</string>
+    <string name="skin_local_remove">Remove offline skin</string>
+    <string name="skin_local_removed">Offline skin removed. Restart Minecraft to get the default look back.</string>
+    <string name="skin_local_success">Offline skin applied. Restart Minecraft or rejoin the world to see it. No mod is involved.</string>
     <string name="skin_account_changed">The selected account changed. Please start again.</string>
     <string name="skin_library">Skin library</string>
     <string name="skin_library_empty">No saved skins yet. Import a PNG or copy a player skin, then use “Save to library” to keep it here.</string>
