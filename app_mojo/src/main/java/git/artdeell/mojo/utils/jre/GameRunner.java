@@ -405,8 +405,8 @@ public class GameRunner {
                     if (!saved.isLocal()) continue;
                     if (saved.hasOfflineSkin()) {
                         byte[] png = new byte[(int) saved.skinFile().length()];
+                        int read = 0, n;
                         try (java.io.FileInputStream input = new java.io.FileInputStream(saved.skinFile())) {
-                            int read = 0, n;
                             while ((n = input.read(png, read, png.length - read)) > 0) read += n;
                         }
                         server.register(saved.username, read == png.length ? png : null, saved.skinSlim);

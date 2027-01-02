@@ -8,7 +8,7 @@ import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
 
-import git.artdeell.mojo.LauncherPreferences;
+import git.artdeell.mojo.prefs.LauncherPreferences;
 
 /**
  * User-tunable bento tile colours. Layouts tag their tiles with a geometry

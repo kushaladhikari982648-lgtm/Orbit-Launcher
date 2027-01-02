@@ -479,8 +479,6 @@ public class LauncherActivity extends BaseActivity {
         boolean enabled = LauncherPreferences.DEFAULT_PREF.getBoolean("christmas_theme", true);
         if (mChristmasSnow != null) mChristmasSnow.setRunning(mForeground && enabled,
                 LauncherPreferences.DEFAULT_PREF.getBoolean("low_end_mode", false));
-        View greeting = findViewById(R.id.christmas_greeting);
-        if (greeting != null) greeting.setVisibility(enabled ? View.VISIBLE : View.GONE);
     }
 
     private void bindViews(){

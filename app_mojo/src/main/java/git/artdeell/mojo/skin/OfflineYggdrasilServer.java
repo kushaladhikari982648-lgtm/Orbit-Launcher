@@ -208,6 +208,25 @@ public final class OfflineYggdrasilServer {
         Response(int code, String type, byte[] body) { this.code = code; this.type = type; this.body = body; }
     }
 
+    private static void writeResponse(OutputStream output, Response response) throws IOException {
+        String head = "HTTP/1.1 " + response.code + " " + reason(response.code)
+                + "\r\nContent-Type: " + response.type
+                + "\r\nContent-Length: " + response.body.length
+                + "\r\nConnection: close\r\n\r\n";
+        output.write(head.getBytes(StandardCharsets.US_ASCII));
+        if (response.body.length > 0) output.write(response.body);
+        output.flush();
+    }
+
+    private static String reason(int code) {
+        switch (code) {
+            case 200: return "OK";
+            case 204: return "No Content";
+            case 404: return "Not Found";
+            default: return "Status";
+        }
+    }
+
     private static Response ok(String json) {
         return new Response(200, "application/json; charset=utf-8", json.getBytes(StandardCharsets.UTF_8));
     }
